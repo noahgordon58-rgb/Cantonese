@@ -1,0 +1,216 @@
+-- Cantonese app: database setup for Supabase.
+-- Run this once in the Supabase dashboard: SQL Editor > New query > paste > Run.
+-- It is safe to run again: every statement checks whether its object exists.
+--
+-- BEFORE RUNNING: replace the two email addresses in the "allowed_members" insert
+-- near the bottom with the real addresses you will sign in with.
+
+-- ---------------------------------------------------------------------------
+-- Members: who may use the app, and in which role.
+-- ---------------------------------------------------------------------------
+create table if not exists public.allowed_members (
+  email text primary key,
+  role text not null check (role in ('learner', 'native')),
+  display_name text not null
+);
+alter table public.allowed_members enable row level security;
+-- No policies: nobody can read or change this table through the API.
+
+create table if not exists public.members (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  role text not null check (role in ('learner', 'native')),
+  display_name text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.members enable row level security;
+
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.members where user_id = auth.uid());
+$$;
+
+create or replace function public.is_native() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.members where user_id = auth.uid() and role = 'native');
+$$;
+
+drop policy if exists "members read members" on public.members;
+create policy "members read members" on public.members
+  for select to authenticated using (public.is_member());
+
+-- New sign-ins become members only if their email is on the allowed list.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.members (user_id, role, display_name)
+  select new.id, a.role, a.display_name
+  from public.allowed_members a
+  where lower(a.email) = lower(new.email)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- ---------------------------------------------------------------------------
+-- Native-speaker layer: her approvals, corrections and recordings.
+-- item_id is a syllabus id (t01-005), a dialogue id (t01-d1), a tone-set id
+-- (t01-tones) or one of the learner's own word ids (w-...).
+-- ---------------------------------------------------------------------------
+create table if not exists public.item_native (
+  item_id text primary key,
+  approved boolean not null default false,
+  hanzi_override text,
+  jyutping_override text,
+  english_override text,
+  note text,
+  audio_natural text,
+  audio_careful text,
+  updated_by uuid references auth.users (id),
+  updated_at timestamptz not null default now()
+);
+alter table public.item_native enable row level security;
+-- Her pitch line for each recording ({ hz: [...], median }), measured on her phone when she records.
+alter table public.item_native add column if not exists pitch_natural jsonb;
+alter table public.item_native add column if not exists pitch_careful jsonb;
+
+drop policy if exists "members read native layer" on public.item_native;
+create policy "members read native layer" on public.item_native
+  for select to authenticated using (public.is_member());
+drop policy if exists "native writes native layer" on public.item_native;
+create policy "native writes native layer" on public.item_native
+  for insert to authenticated with check (public.is_native());
+drop policy if exists "native updates native layer" on public.item_native;
+create policy "native updates native layer" on public.item_native
+  for update to authenticated using (public.is_native()) with check (public.is_native());
+
+-- ---------------------------------------------------------------------------
+-- The learner's own words (imported list and words added in the app).
+-- ---------------------------------------------------------------------------
+create table if not exists public.learner_items (
+  id text primary key,
+  owner uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  hanzi text,
+  jyutping text,
+  english text not null,
+  note text,
+  source text,
+  retired boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.learner_items enable row level security;
+
+drop policy if exists "members read learner items" on public.learner_items;
+create policy "members read learner items" on public.learner_items
+  for select to authenticated using (public.is_member());
+drop policy if exists "owner inserts learner items" on public.learner_items;
+create policy "owner inserts learner items" on public.learner_items
+  for insert to authenticated with check (owner = auth.uid() and public.is_member());
+drop policy if exists "owner updates learner items" on public.learner_items;
+create policy "owner updates learner items" on public.learner_items
+  for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+-- No delete policy: words are retired, never deleted, so progress keeps its ids.
+
+-- ---------------------------------------------------------------------------
+-- Learner's personal notes per item (sound-alikes).
+-- ---------------------------------------------------------------------------
+create table if not exists public.learner_notes (
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  item_id text not null,
+  soundalike text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, item_id)
+);
+alter table public.learner_notes enable row level security;
+drop policy if exists "own notes" on public.learner_notes;
+create policy "own notes" on public.learner_notes
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+
+-- ---------------------------------------------------------------------------
+-- Progress. One row per user, item and skill.
+-- best_stage can never go down: the trigger below enforces it on the server,
+-- so no app version, bug or old phone can lower it.
+-- ---------------------------------------------------------------------------
+create table if not exists public.progress (
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  item_id text not null,
+  skill text not null check (skill in ('listening', 'speaking', 'reading', 'typing', 'writing')),
+  best_stage integer not null default 0,
+  state jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, item_id, skill)
+);
+alter table public.progress enable row level security;
+drop policy if exists "own progress" on public.progress;
+create policy "own progress" on public.progress
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+
+create or replace function public.progress_never_drops() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.best_stage := greatest(coalesce(old.best_stage, 0), coalesce(new.best_stage, 0));
+  -- Keep the newer scheduling state if an older device syncs late.
+  if old.updated_at > new.updated_at then
+    new.state := old.state;
+    new.updated_at := old.updated_at;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists progress_never_drops on public.progress;
+create trigger progress_never_drops
+  before update on public.progress
+  for each row execute procedure public.progress_never_drops();
+
+-- Append-only history of every answer. Lets progress be rebuilt if ever needed.
+create table if not exists public.review_log (
+  id text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  item_id text not null,
+  skill text not null,
+  result text not null,
+  tone_score real,
+  detail jsonb,
+  at timestamptz not null
+);
+alter table public.review_log enable row level security;
+drop policy if exists "own log read" on public.review_log;
+create policy "own log read" on public.review_log
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own log insert" on public.review_log;
+create policy "own log insert" on public.review_log
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+-- No update or delete policies: the log is append-only.
+
+-- ---------------------------------------------------------------------------
+-- Audio storage: private bucket. Members can listen; only the native speaker uploads.
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('recordings', 'recordings', false)
+on conflict (id) do nothing;
+
+drop policy if exists "members listen" on storage.objects;
+create policy "members listen" on storage.objects
+  for select to authenticated using (bucket_id = 'recordings' and public.is_member());
+drop policy if exists "native uploads" on storage.objects;
+create policy "native uploads" on storage.objects
+  for insert to authenticated with check (bucket_id = 'recordings' and public.is_native());
+
+-- ---------------------------------------------------------------------------
+-- WHO CAN USE THE APP. Replace these two emails, then run.
+-- ---------------------------------------------------------------------------
+insert into public.allowed_members (email, role, display_name) values
+  ('LEARNER_EMAIL_HERE', 'learner', 'Noah'),
+  ('NATIVE_EMAIL_HERE', 'native', 'HER_NAME_HERE')
+on conflict (email) do update set role = excluded.role, display_name = excluded.display_name;
+
+-- Accounts created before this script ran are linked here.
+insert into public.members (user_id, role, display_name)
+select u.id, a.role, a.display_name
+from auth.users u join public.allowed_members a on lower(a.email) = lower(u.email)
+on conflict (user_id) do update set role = excluded.role, display_name = excluded.display_name;

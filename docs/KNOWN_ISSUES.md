@@ -1,0 +1,28 @@
+# Known issues and limitations
+
+*Last updated: 15 December 2026*
+
+## Not yet verified
+
+- **Not tried on the real phones** (Noah's Android, her iPhone) or against the real Supabase project. The database rules (`schema.sql`) have not been run on Supabase yet; the browser test uses a stand-in that mimics them.
+- **Supabase dashboard steps in README** are written from current documentation and memory of the dashboard; menu names may differ slightly.
+- **Tone thresholds** (perfect below 1.5 semitones, close below 3.0) are set from synthetic voices. Real voices, background noise and phone microphones will behave differently. Tune after a week of use.
+
+## Limitations by design (for now)
+
+- "Were the sounds right?" in speaking is self-marked. The app checks tones only.
+- Writing and reading are self-marked; no stroke-order checking.
+- Level tones (1, 3, 6) are compared by shape only until the app has heard five recordings from each voice.
+- Tone feedback compares the whole phrase. It doesn't yet say *which* syllable was off, beyond the chart and a tip about the first syllable.
+- Culture notes from the syllabus are not shown yet: each needs her approval and there is no approval screen for them yet.
+- Listening needs her recordings; until then that bar can't move.
+- Tier bars move slowly by design: a phrase counts fully only after surviving about a month. Early sessions show small movements.
+- Her recording list shows topics in order and opens the next one when the current one is fully recorded and approved.
+- Autoplay of her recording at the start of an exercise may be blocked on iPhone; the Play button always works.
+
+## Technical
+
+- Raw audio capture uses `ScriptProcessorNode`, which browsers mark as deprecated but still support everywhere we target. Replace with an `AudioWorklet` if a browser drops it.
+- Recordings made in Chrome are webm/opus; on iPhone, mp4/AAC. Her iPhone recordings play on Android. Recordings made in desktop Chrome may not play on an older iPhone (iOS below 17); this only matters if she records from a computer.
+- The fake-microphone test loops a 1.8 s clip, so a recording can contain the clip twice; one textbook comparison in the test reads "different" for that reason. Not a bug in the app.
+- If Supabase pauses the project after a week of no use, the app shows a sync error until it is resumed in the dashboard. Answers given meanwhile stay safe on the phone.

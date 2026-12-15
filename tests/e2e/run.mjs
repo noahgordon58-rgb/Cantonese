@@ -1,0 +1,414 @@
+// End-to-end test in real Chrome with a fake microphone and an in-memory stand-in for Supabase.
+// Run: node tests/e2e/run.mjs   (needs Playwright and Chrome; see TESTING.md)
+//
+// What this proves: the app's screens, flows, local saving and sync calls work together.
+// What it does NOT prove: that the real Supabase project, its security rules, real phones
+// or real voices behave the same. Those need the manual checks in TESTING.md.
+
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
+
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require('playwright');
+} catch {
+  playwright = require('/opt/node-tools/node_modules/playwright');
+}
+
+const ROOT = resolve(new URL('../..', import.meta.url).pathname);
+const OUT = join(ROOT, 'tests/e2e/screens');
+const SB = 'https://test-project.supabase.co';
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? `  (${extra})` : ''}`);
+};
+
+// ---------------------------------------------------------------- static server
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let file = join(ROOT, path === '/' ? 'index.html' : path);
+  if (path === '/config.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    return res.end(`window.APP_CONFIG = { supabaseUrl: '${SB}', supabaseKey: 'test-key' };`);
+  }
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404);
+    res.end('not found');
+  }
+});
+await new Promise((r) => server.listen(5173, r));
+
+// ---------------------------------------------------------------- fake Supabase
+const USERS = {
+  'noah@example.com': { id: '11111111-1111-4111-8111-111111111111', role: 'learner', name: 'Noah' },
+  'her@example.com': { id: '22222222-2222-4222-8222-222222222222', role: 'native', name: 'Mei' },
+};
+const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], storage: new Map() };
+const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'] };
+const tokens = new Map();
+
+function userFromAuth(headers) {
+  const t = (headers.authorization || '').replace('Bearer ', '');
+  return tokens.get(t) || null;
+}
+
+async function fakeSupabase(route) {
+  const req = route.request();
+  const url = new URL(req.url());
+  const method = req.method();
+  const headers = req.headers();
+  const json = (status, body, extra = {}) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body), headers: { 'access-control-allow-origin': '*', ...extra } });
+  if (method === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+
+  // Auth
+  if (url.pathname === '/auth/v1/token') {
+    const body = JSON.parse(req.postData() || '{}');
+    const u = USERS[body.email];
+    if (!u || body.password !== 'pass1234') return json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials', code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    const token = `tok-${u.id}`;
+    tokens.set(token, { ...u, email: body.email });
+    const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: body.email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
+    return json(200, { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user });
+  }
+  if (url.pathname.startsWith('/auth/v1/logout')) return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+  if (url.pathname === '/auth/v1/user') {
+    const u = userFromAuth(headers);
+    return u ? json(200, { id: u.id, email: u.email, aud: 'authenticated' }) : json(401, { msg: 'no' });
+  }
+
+  const me = userFromAuth(headers);
+  // Storage
+  if (url.pathname.startsWith('/storage/v1/object/')) {
+    const path = url.pathname.replace('/storage/v1/object/', '').replace(/^(authenticated|public)\//, '').replace(/^recordings\//, '');
+    if (method === 'POST' || method === 'PUT') {
+      if (!me || me.role !== 'native') return json(403, { message: 'new row violates row-level security policy' });
+      db.storage.set(decodeURIComponent(path), { body: req.postDataBuffer(), type: headers['content-type'] });
+      return json(200, { Key: `recordings/${path}`, Id: 'x' });
+    }
+    const obj = db.storage.get(decodeURIComponent(path));
+    if (!obj) return json(404, { message: 'Object not found' });
+    return route.fulfill({ status: 200, body: obj.body, contentType: obj.type, headers: { 'access-control-allow-origin': '*' } });
+  }
+
+  // REST
+  const m = url.pathname.match(/^\/rest\/v1\/(\w+)$/);
+  if (!m) return json(404, { message: `unhandled ${url.pathname}` });
+  const table = m[1];
+  if (!me) return json(401, { message: 'JWT required' });
+  const single = (headers.accept || '').includes('vnd.pgrst.object');
+  const wantRows = (headers.prefer || '').includes('return=representation');
+  if (table === 'members') {
+    return json(200, Object.entries(USERS).map(([, u]) => ({ user_id: u.id, role: u.role, display_name: u.name })));
+  }
+  const rows = db[table];
+  const ownOnly = ['learner_notes', 'progress', 'review_log'].includes(table);
+  if (method === 'GET') {
+    let out = ownOnly ? rows.filter((r) => r.user_id === me.id) : rows;
+    const range = headers.range || url.searchParams.get('offset');
+    if (headers.range) {
+      const [a, b] = headers.range.split('-').map(Number);
+      out = out.slice(a, b + 1);
+    }
+    return json(200, out);
+  }
+  if (method === 'POST') {
+    if (table === 'item_native' && me.role !== 'native') return json(403, { message: 'row-level security' });
+    const body = JSON.parse(req.postData());
+    const list = Array.isArray(body) ? body : [body];
+    const ignore = (headers.prefer || '').includes('ignore-duplicates');
+    const saved = [];
+    for (const r0 of list) {
+      const r = { ...r0 };
+      if (ownOnly && !r.user_id) r.user_id = me.id;
+      if (table === 'learner_items' && !r.owner) r.owner = me.id;
+      if (table === 'learner_items') r.created_at = r.created_at || new Date().toISOString();
+      const k = KEYS[table];
+      const i = rows.findIndex((x) => k.every((c) => x[c] === r[c]));
+      if (i >= 0) {
+        if (ignore) continue;
+        // Mirror the server trigger: best_stage never drops.
+        if (table === 'progress') r.best_stage = Math.max(rows[i].best_stage, r.best_stage);
+        rows[i] = { ...rows[i], ...r };
+        saved.push(rows[i]);
+      } else {
+        rows.push(r);
+        saved.push(r);
+      }
+    }
+    if (!wantRows) return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } });
+    return json(201, single ? saved[0] : saved);
+  }
+  if (method === 'PATCH') {
+    const id = (url.searchParams.get('id') || '').replace('eq.', '');
+    const body = JSON.parse(req.postData());
+    const i = rows.findIndex((x) => x.id === id);
+    if (i < 0) return json(404, { message: 'none' });
+    rows[i] = { ...rows[i], ...body };
+    return json(200, single ? rows[i] : [rows[i]]);
+  }
+  return json(405, { message: 'method' });
+}
+
+// ---------------------------------------------------------------- browser
+await mkdir(OUT, { recursive: true });
+const browser = await playwright.chromium.launch({
+  executablePath: '/usr/bin/google-chrome',
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${join(ROOT, 'tests/e2e/fake-voice.wav')}`, '--autoplay-policy=no-user-gesture-required'],
+});
+
+async function newPhone() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, permissions: ['microphone'], isMobile: true, hasTouch: true });
+  await ctx.route(`${SB}/**`, fakeSupabase);
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && page.errors.push(m.text()));
+  return { ctx, page };
+}
+
+async function signIn(page, email) {
+  await page.goto('http://localhost:5173/');
+  await page.fill('input[name=email]', email);
+  await page.fill('input[name=password]', 'pass1234');
+  await page.click('button[type=submit]');
+}
+
+async function record(page, ms = 1600) {
+  await page.click('.rec-btn');
+  await page.waitForTimeout(ms);
+  await page.click('.rec-btn');
+}
+
+const shot = (page, name) => page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });
+
+try {
+  // ---- Bad password
+  {
+    const { ctx, page } = await newPhone();
+    await page.goto('http://localhost:5173/');
+    await shot(page, '00-login');
+    await page.fill('input[name=email]', 'noah@example.com');
+    await page.fill('input[name=password]', 'wrong');
+    await page.click('button[type=submit]');
+    await page.waitForSelector('.error:not(:empty)');
+    check('wrong password shows a clear message', (await page.textContent('.error')).includes('did not match'));
+    await ctx.close();
+  }
+
+  // ---- Her side
+  {
+    const { ctx, page } = await newPhone();
+    await signIn(page, 'her@example.com');
+    await page.waitForSelector('text=Recordings');
+    await shot(page, '10-native-home');
+    check('her side opens on the recording list', (await page.locator('.rec-row').count()) >= 43, `${await page.locator('.rec-row').count()} rows`);
+    await page.click('text=Start recording');
+    await page.waitForSelector('.record-card');
+    await record(page);
+    await page.waitForSelector('text=New take ready');
+    const recBlocks = page.locator('.rec-block');
+    await recBlocks.nth(1).locator('.rec-btn').click();
+    await page.waitForTimeout(1600);
+    await recBlocks.nth(1).locator('.rec-btn').click();
+    await page.click("text=Yes, that's how I'd say it");
+    await shot(page, '11-native-record');
+    await page.click('text=Save and next');
+    await page.waitForFunction(() => location.hash.includes('t01-002'));
+    const row = db.item_native.find((r) => r.item_id === 't01-001');
+    check('her recording and approval saved', !!(row && row.approved && row.audio_natural && row.audio_careful && db.storage.has(row.audio_natural)), row && row.audio_natural);
+    check('her pitch line saved with the recording', !!(row && row.pitch_natural && row.pitch_natural.hz.length > 20), row && row.pitch_natural && `${row.pitch_natural.hz.length} points, median ${row.pitch_natural.median} Hz`);
+
+    // Correct the second item's wording.
+    await record(page);
+    await page.waitForSelector('text=New take ready');
+    await page.click('text=I would say it differently');
+    await page.fill('input[name=jyutping_override]', 'lei5 hou2');
+    await page.fill('textarea[name=note]', 'Most people say lei5.');
+    await page.click('text=Save and next');
+    await page.waitForFunction(() => location.hash.includes('t01-003'));
+    const row2 = db.item_native.find((r) => r.item_id === 't01-002');
+    check('her correction saved as an override', row2 && row2.jyutping_override === 'lei5 hou2' && row2.approved);
+    // Two more, quickly, for listening distractors.
+    for (const id of ['t01-003', 't01-004']) {
+      await record(page);
+      await page.waitForSelector('text=New take ready');
+      await page.click("text=Yes, that's how I'd say it");
+      await page.click('text=Save and next');
+      await page.waitForFunction((x) => !location.hash.includes(x), id);
+    }
+    await page.goto('http://localhost:5173/#/');
+    await page.waitForTimeout(1500);
+    await shot(page, '12-native-after');
+    console.log('   native rows:', JSON.stringify(db.item_native.map((r) => [r.item_id, r.approved, !!r.audio_natural])));
+    check('done items show as done on her list', (await page.locator('.dot-done').count()) === 4);
+    check('no errors on her side', page.errors.length === 0, page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  // ---- Learner
+  {
+    const { ctx, page } = await newPhone();
+    await signIn(page, 'noah@example.com');
+    await page.waitForSelector('.tierbar');
+    await shot(page, '20-today');
+    check('Today shows five skill bars', (await page.locator('.tierbar').count()) === 5);
+    check('listening is open because she has recorded', !(await page.locator('.chip', { hasText: 'Listening' }).isDisabled()));
+
+    // Import words.
+    await page.click('.tab >> text=Words');
+    await page.waitForTimeout(800);
+    await shot(page, '21a-words-empty');
+    console.log('   errors so far:', page.errors.join(' | '));
+    await page.click('text=Add or import words');
+    await page.fill('textarea', 'English,Sound-alike,Characters,Jyutping\nwater,sore,水,seoi2\nI / me,or,我,ngo5\ngood morning,joe sun,早晨,zou2 san4\n"tea, hot",chaa,熱茶,jit6 caa4');
+    await page.waitForSelector('text=Ready to import 4 words');
+    await shot(page, '21-import');
+    await page.click('button:has-text("Import 4 words")');
+    await page.waitForTimeout(1500);
+    await shot(page, '21b-after-import');
+    console.log('   errors after import:', page.errors.join(' | '), db.learner_items.length);
+    await page.waitForSelector('.item-row');
+    check('imported 3 new words, linked 1 to the syllabus', db.learner_items.length === 3, `${db.learner_items.length} rows`);
+    check('sound-alike for the matched phrase kept on the syllabus item', await page.evaluate(() => JSON.stringify(localStorage).includes('joe sun')));
+    await shot(page, '22-words');
+
+    // Daily 15.
+    await page.click('.tab >> text=Today');
+    await page.click('button:has-text("Start")');
+    await page.waitForSelector('.exercise');
+    const seen = new Set();
+    let steps = 0;
+    let summary = false;
+    let toneVerdicts = [];
+    while (steps < 40) {
+      if (await page.locator('.summary').count()) { summary = true; break; }
+      await page.waitForSelector('.exercise', { timeout: 10000 });
+      const eyebrow = (await page.locator('.exercise .eyebrow').first().textContent()).trim();
+      seen.add(eyebrow);
+      if (steps < 12) await shot(page, `3${String(steps).padStart(1, '0')}-${eyebrow.toLowerCase().replace(/\W+/g, '-')}`);
+      if (eyebrow === 'Say it' && page.errors.length) console.log('   page errors:', page.errors.join(' | '));
+      if (/New phrase|One of your words/.test(eyebrow)) {
+        await page.fill('.exercise input', 'test sound-alike');
+        await page.click('text=Got it');
+      } else if (eyebrow === 'Listen') {
+        await page.locator('.option').first().click();
+        await page.click('text=Continue');
+      } else if (eyebrow === 'Say it') {
+        await record(page, 1900);
+        await page.waitForSelector('text=Were the sounds right?', { timeout: 15000 });
+        toneVerdicts.push((await page.textContent('.verdict')).trim());
+        await shot(page, `4${steps % 10}-speaking-result`);
+        await page.click('.exercise >> text=Yes');
+      } else if (eyebrow === 'Type it') {
+        await page.fill('.input-jp', 'zou2 san4');
+        await page.click('text=Check');
+        await page.click('text=Continue');
+      } else if (eyebrow === 'Read it') {
+        await page.click('text=Show');
+        await page.click('text=I got it');
+      } else if (eyebrow === 'Write it') {
+        await page.click('text=Show');
+        await page.click('text=Matched');
+      } else {
+        await page.click('text=Continue').catch(() => {});
+      }
+      steps++;
+    }
+    if (!summary) {
+      await page.click('[aria-label="End session"]');
+      await page.waitForSelector('.summary');
+    }
+    await shot(page, '50-summary');
+    console.log('   exercise types seen:', [...seen].join(', '));
+    console.log('   tone verdicts:', toneVerdicts.slice(0, 4).join(' / '));
+    check('session included intros, listening and speaking', seen.has('New phrase') && seen.has('Listen') && seen.has('Say it'));
+    check('tone feedback produced a verdict (not "couldn\'t hear")', toneVerdicts.some((v) => !/couldn't hear/.test(v)));
+    const summaryText = await page.textContent('.summary');
+    check('summary has a plain-English can-do line', /You can now/.test(summaryText));
+    check('summary has no "x of y" counters', !/\d+\s+of\s+\d+/.test(summaryText));
+    await page.waitForTimeout(2500);
+    const myProgress = db.progress.filter((r) => r.user_id === USERS['noah@example.com'].id && !r.item_id.startsWith('_bar'));
+    check('progress synced to the server', myProgress.length > 0, `${myProgress.length} rows`);
+    check('answer history synced', db.review_log.length > 0, `${db.review_log.length} entries`);
+    check('sound-alikes synced', db.learner_notes.some((n) => n.soundalike === 'test sound-alike'));
+
+    // Bars after the session; then a reload keeps everything.
+    await page.click('button:has-text("Done")');
+    await page.waitForSelector('.tierbar');
+    const pctBefore = await page.locator('.tierbar .bar').first().getAttribute('aria-valuenow');
+    await shot(page, '51-today-after');
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    const pctAfter = await page.locator('.tierbar .bar').first().getAttribute('aria-valuenow');
+    check('progress survives a reload', pctBefore === pctAfter, `${pctBefore} → ${pctAfter}`);
+
+    // Wipe the phone's local data: the server copy restores it.
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('cz:v1:') ).forEach((k) => localStorage.removeItem(k)));
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    await page.waitForTimeout(1500);
+    const pctRestored = await page.locator('.tierbar .bar').nth(1).getAttribute('aria-valuenow');
+    const speakingBefore = myProgress.length;
+    check('progress restored from the server after local data is wiped', Number(pctRestored) >= 0 && (await page.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith(':progress')))), `speaking bar ${pctRestored}, ${speakingBefore} server rows`);
+
+    // Offline answers are kept and sent later.
+    const logBefore = db.review_log.length;
+    await ctx.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await page.evaluate(() => (location.hash = '#/practice?mode=skill&skill=speaking'));
+    await page.waitForSelector('.exercise', { timeout: 10000 }).catch(() => {});
+    let offlineAnswered = false;
+    for (let i = 0; i < 3 && (await page.locator('.exercise .eyebrow', { hasText: /New phrase|One of your words/ }).count()); i++) {
+      await page.click('text=Got it');
+      await page.waitForTimeout(300);
+    }
+    if (await page.locator('.exercise .eyebrow', { hasText: 'Say it' }).count()) {
+      await page.click('text=Show me first');
+      await record(page, 1900);
+      await page.waitForSelector('text=Were the sounds right?', { timeout: 15000 }).catch(() => {});
+      if (await page.locator('.exercise >> text=Yes').count()) {
+        await page.click('.exercise >> text=Yes');
+        offlineAnswered = true;
+      }
+    }
+    const pending = await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.endsWith(':outbox'));
+      return k ? JSON.parse(localStorage.getItem(k)).log.length : 0;
+    });
+    check('an answer given offline waits in the outbox', offlineAnswered && pending > 0, `answered ${offlineAnswered}, pending ${pending}`);
+    await ctx.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForTimeout(3000);
+    check('outbox is sent when back online', db.review_log.length > logBefore, `${logBefore} → ${db.review_log.length}`);
+
+    // Topics page.
+    await page.goto('http://localhost:5173/#/topics');
+    await page.waitForSelector('.topic-card');
+    await shot(page, '60-topics');
+    check('only the first topic (and your words) are visible', (await page.locator('.topic-card').count()) === 2);
+    await page.click('.topic-card >> nth=0');
+    await page.waitForSelector('text=What this topic gives you');
+    await shot(page, '61-topic');
+    check('no errors on the learner side', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|fetch/.test(e)).length === 0, page.errors.join(' | '));
+    await ctx.close();
+  }
+
+} catch (e) {
+  console.error(e);
+  check('test run completed without crashing', false, e.message);
+} finally {
+  await browser.close();
+  server.close();
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}

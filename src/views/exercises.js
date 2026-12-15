@@ -1,0 +1,386 @@
+// One renderer per exercise type. Each calls done(result, detail) once:
+// result is 'good', 'close' or 'again'. Intro cards call done(null).
+
+import { h, button, jyutping, pitchChart, draftBadge, icon, toast, add } from '../ui.js';
+import * as audio from '../audio.js';
+import { audioBlob } from '../api.js';
+import { state, setSoundalike } from '../store.js';
+import { assessAttempt } from '../speech.js';
+import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
+
+// ---- Shared pieces -------------------------------------------------------------
+
+/** Play buttons for her recording: normal, slower, slowest. */
+export function listenControls(item, { autoplay = false, kind = 'natural' } = {}) {
+  const path = kind === 'careful' ? item.audioCareful || item.audioNatural : item.audioNatural || item.audioCareful;
+  if (!path) return null;
+  const wrap = h('div.listen-row');
+  const playAt = async (rate, btn) => {
+    try {
+      wrap.querySelectorAll('.btn').forEach((b) => b.classList.remove('playing'));
+      btn.classList.add('playing');
+      await audio.play(await audioBlob(path), rate);
+    } catch (e) {
+      toast("Couldn't play her recording. Check your connection.", { kind: 'error' });
+      console.error(e);
+    } finally {
+      btn.classList.remove('playing');
+    }
+  };
+  const main = button('Play', (e) => playAt(1, e.currentTarget), { kind: 'round', iconName: 'play', ariaLabel: 'Play her recording' });
+  const slow = button('Slower', (e) => playAt(0.75, e.currentTarget), { kind: 'ghost', iconName: 'slow' });
+  const slowest = button('Slowest', (e) => playAt(0.5, e.currentTarget), { kind: 'ghost' });
+  add(wrap, main, slow, slowest);
+  if (autoplay) setTimeout(() => main.click(), 250);
+  return wrap;
+}
+
+function itemFace(item, { showEnglish = true, showHanzi = true, showJp = true } = {}) {
+  return h(
+    'div.face',
+    showHanzi && item.hanzi ? h('div.hanzi', { lang: 'zh-HK' }, item.hanzi) : null,
+    showJp && item.jyutping ? jyutping(item.jyutping, { large: true }) : null,
+    showJp && item.jyutpingCasual ? h('p.casual', 'Casual: ', jyutping(item.jyutpingCasual)) : null,
+    showEnglish ? h('p.english', item.english) : null
+  );
+}
+
+function soundalikeLine(item) {
+  const s = state.notes.get(item.id);
+  return s ? h('p.soundalike', h('span.sa-label', 'Your sound-alike'), ` ${s}`) : null;
+}
+
+function selfRate(onRate, { yes = 'I got it', no = 'Not yet' } = {}) {
+  return h('div.actions', button(no, () => onRate('again'), { kind: 'secondary' }), button(yes, () => onRate('good')));
+}
+
+// ---- Intro ---------------------------------------------------------------------
+
+export function intro(el, item, done) {
+  const input = h('input.input', {
+    type: 'text',
+    value: state.notes.get(item.id) || '',
+    placeholder: 'What does it sound like to you?',
+    'aria-label': 'Your sound-alike',
+    autocomplete: 'off',
+  });
+  add(el, 
+    h('p.eyebrow', item.own ? 'One of your words' : 'New phrase'),
+    itemFace(item),
+    item.literal ? h('p.meta', `Literally: ${item.literal}`) : null,
+    item.usageNote ? h('p.note', item.usageNote) : null,
+    item.nativeNote ? h('p.note.note-her', h('strong', 'Her note: '), item.nativeNote) : null,
+    draftBadge(item),
+    listenControls(item, { autoplay: true }) || h('p.meta', 'Her recording is on its way. For now, say it using the Jyutping and the pitch lines above it.'),
+    h('label.field', h('span.field-label', 'Your sound-alike'), input),
+    h('div.actions', button('Got it', () => {
+      setSoundalike(item.id, input.value);
+      done(null);
+    }))
+  );
+}
+
+// ---- Listening ------------------------------------------------------------------
+
+export function listening(el, item, done, { distractors }) {
+  const options = shuffle([item, ...distractors.slice(0, 3)]);
+  let answered = false;
+  const list = h('div.options');
+  for (const opt of options) {
+    add(list, 
+      h('button.option', {
+        type: 'button',
+        onclick: (e) => {
+          if (answered) return;
+          answered = true;
+          const right = opt.id === item.id;
+          e.currentTarget.classList.add(right ? 'right' : 'wrong');
+          list.querySelectorAll('.option').forEach((b, n) => options[n].id === item.id && b.classList.add('right'));
+          reveal.hidden = false;
+          add(next, button('Continue', () => done(right ? 'good' : 'again')));
+          next.querySelector('button').focus();
+        },
+      }, opt.english)
+    );
+  }
+  const reveal = h('div.reveal', { hidden: true }, itemFace(item, { showEnglish: false }), soundalikeLine(item));
+  const next = h('div.actions');
+  add(el, h('p.eyebrow', 'Listen'), h('p.prompt', 'What did she say?'), listenControls(item, { autoplay: true }), list, reveal, next);
+}
+
+// ---- Speaking -------------------------------------------------------------------
+
+export function speaking(el, item, done) {
+  let peeked = false;
+  let attemptBlob = null;
+  let assessment = null;
+
+  const prompt = h('div', h('p.eyebrow', 'Say it'), h('p.prompt', item.english), item.usageNote ? h('p.meta', item.usageNote) : null);
+  const peekBtn = button('Show me first', () => {
+    peeked = true;
+    peekBtn.remove();
+    add(peekArea, itemFace(item, { showEnglish: false }), soundalikeLine(item), listenControls(item, { autoplay: true }));
+  }, { kind: 'link' });
+  const peekArea = h('div.peek');
+  const recArea = h('div.rec-area');
+  const result = h('div.result');
+  add(el, prompt, peekArea, recArea, peekBtn, result);
+
+  if (!audio.micSupported()) {
+    add(recArea, h('p.meta', "This browser can't use the microphone. Say it out loud, then check."));
+    add(recArea, button('Check', () => {
+      recArea.remove();
+      peekBtn.remove();
+      showAnswer(null);
+    }));
+    return;
+  }
+  add(recArea, recordButton({
+    onBlob: async (blob, pcm) => {
+      attemptBlob = blob;
+      result.replaceChildren(h('p.meta', 'Listening to your tones…'));
+      try {
+        assessment = await assessAttempt(item, blob, pcm);
+      } catch (e) {
+        console.error(e);
+        assessment = { verdict: 'unclear', reference: [], attempt: [] };
+      }
+      peekBtn.remove();
+      showAnswer(assessment);
+    },
+    onError: (e) => {
+      recArea.replaceChildren(h('p.meta', micErrorText(e)), button('Check without recording', () => {
+        recArea.remove();
+        peekBtn.remove();
+        showAnswer(null);
+      }));
+    },
+  }));
+
+  function showAnswer(a) {
+    result.replaceChildren();
+    if (!peeked) add(result, itemFace(item, { showEnglish: false }), soundalikeLine(item));
+    if (a && a.reference && a.reference.length) {
+      add(result, pitchChart(a.reference, a.attempt, { referenceLabel: a.source === 'her' ? 'Hers' : 'Textbook tones' }));
+    }
+    add(result, h('p.verdict', verdictText(a, item)));
+    const plays = h('div.listen-row');
+    if (attemptBlob) add(plays, button('Yours', () => audio.play(attemptBlob), { kind: 'ghost', iconName: 'play' }));
+    const hers = listenControls(item);
+    if (hers) add(plays, ...hers.children);
+    if (plays.children.length) add(result, plays);
+    if (attemptBlob) {
+      add(result, button('Try again', () => {
+        result.replaceChildren();
+        recArea.hidden = false;
+      }, { kind: 'link' }));
+      recArea.hidden = true;
+    }
+    const tone = a ? a.verdict : 'none';
+    add(result, 
+      h('p.prompt-small', 'Were the sounds right?'),
+      h('div.actions',
+        button('Not quite', () => done('again', detail(tone)), { kind: 'secondary' }),
+        button('Yes', () => {
+          let r = tone === 'perfect' || tone === 'none' || tone === 'unclear' ? 'good' : 'close';
+          if (peeked && r === 'good') r = 'close';
+          done(r, detail(tone));
+        })
+      )
+    );
+  }
+  const detail = (tone) => ({ tone, peeked, toneDistance: assessment ? assessment.distance : null, source: assessment ? assessment.source : null });
+}
+
+function verdictText(a, item) {
+  if (!a) return 'Compare with the Jyutping and her recording.';
+  const against = a.source === 'her' ? 'hers' : 'the textbook tones';
+  switch (a.verdict) {
+    case 'perfect':
+      return `Tones match ${against}. Perfect.`;
+    case 'close':
+      return `Close. Your pitch line drifts from ${against}; look where the lines part.`;
+    case 'off':
+      return `The tone shape is different from ${against}. ${toneTip(item)}`;
+    case 'unclear':
+      return "I couldn't hear enough voice to check the tones. Try again a little louder or closer.";
+    default:
+      return 'No tone check for this one yet.';
+  }
+}
+
+function toneTip(item) {
+  const syls = parseJyutping(item.jyutping);
+  const first = syls.find((s) => s.tone);
+  return first ? `“${first.text}” is ${TONE_NAMES[first.tone]}.` : '';
+}
+
+export function micErrorText(e) {
+  if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) return 'Microphone access is blocked. Allow it in your browser settings for this app, then try again.';
+  if (e && e.name === 'NotFoundError') return 'No microphone found.';
+  return "The microphone didn't start.";
+}
+
+/** Tap to record, tap to stop. Shows a live level ring. */
+export function recordButton({ onBlob, onError, maxSeconds = 12, label = 'Tap and speak' }) {
+  let rec = null;
+  let raf = 0;
+  const ring = h('span.rec-ring');
+  const caption = h('span.rec-caption', label);
+  const btn = h('button.rec-btn', { type: 'button', 'aria-label': 'Record' }, ring, icon('mic'));
+  const finish = async () => {
+    cancelAnimationFrame(raf);
+    btn.classList.remove('recording');
+    caption.textContent = label;
+    const r = rec;
+    rec = null;
+    btn.disabled = true;
+    try {
+      const { blob, pcm } = await r.stop();
+      if (blob.size < 500) throw new Error('Recording was empty');
+      await onBlob(blob, pcm);
+    } catch (e) {
+      console.error(e);
+      toast('That recording was empty. Try again.', { kind: 'error' });
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  btn.addEventListener('click', async () => {
+    if (rec) return finish();
+    try {
+      audio.stop();
+      audio.audioContext(); // create/resume inside the tap itself: iPhones require this
+      rec = await audio.startRecording({ maxSeconds, onAutoStop: () => rec && finish() });
+    } catch (e) {
+      console.error(e);
+      onError ? onError(e) : toast(micErrorText(e), { kind: 'error' });
+      return;
+    }
+    btn.classList.add('recording');
+    btn.setAttribute('aria-label', 'Stop recording');
+    caption.textContent = 'Tap to stop';
+    const tick = () => {
+      if (!rec) return;
+      ring.style.transform = `scale(${1 + rec.level() * 0.6})`;
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  return h('div.rec-wrap', btn, caption);
+}
+
+// ---- Typing ---------------------------------------------------------------------
+
+export function typing(el, item, done) {
+  const input = h('input.input.input-jp', {
+    type: 'text', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false',
+    placeholder: 'e.g. nei5 hou2', 'aria-label': 'Jyutping with tone numbers',
+  });
+  const out = h('div.result');
+  const form = h('form', {
+    onsubmit: (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return;
+      input.disabled = true;
+      checkBtn.remove();
+      const verdict = checkTyped(input.value, [item.jyutping, item.jyutpingCasual]);
+      const result = verdict === 'exact' ? 'good' : verdict === 'tones' ? 'close' : 'again';
+      add(out, 
+        h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'Sounds right; check the tone numbers.' : 'Not quite. Here it is:'),
+        itemFace(item, { showEnglish: false }),
+        listenControls(item, { autoplay: true }),
+        h('div.actions', button('Continue', () => done(result, { typed: input.value, verdict })))
+      );
+    },
+  }, h('label.field', h('span.field-label', 'Type it in Jyutping'), input));
+  const checkBtn = button('Check', null, { type: 'submit' });
+  add(form, h('div.actions', checkBtn));
+  add(el, h('p.eyebrow', 'Type it'), h('p.prompt', item.english), form, out);
+  setTimeout(() => input.focus(), 50);
+}
+
+// ---- Reading --------------------------------------------------------------------
+
+export function reading(el, item, done) {
+  const out = h('div.result');
+  const show = button('Show', () => {
+    show.remove();
+    add(out, itemFace(item, { showHanzi: false }), listenControls(item, { autoplay: true }), selfRate((r) => done(r)));
+  });
+  add(el, h('p.eyebrow', 'Read it'), h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, item.hanzi), h('p.meta', 'Say it out loud and think of the meaning, then check.'), h('div.actions', show), out);
+}
+
+// ---- Writing --------------------------------------------------------------------
+
+export function writing(el, item, done) {
+  const chars = [...(item.hanzi || '')].filter((c) => /\p{Script=Han}/u.test(c));
+  const size = Math.min(320, window.innerWidth - 48);
+  const canvas = h('canvas.write-canvas', { width: size * 2, height: size * 2, style: { width: `${size}px`, height: `${size}px` }, 'aria-label': 'Writing area' });
+  const ctx = canvas.getContext('2d');
+  const drawGrid = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || '#ddd';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    const w = canvas.width;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, w);
+    ctx.moveTo(0, w / 2); ctx.lineTo(w, w / 2);
+    ctx.moveTo(0, 0); ctx.lineTo(w, w);
+    ctx.moveTo(w, 0); ctx.lineTo(0, w);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  drawGrid();
+  let drawing = false;
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height];
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    drawing = true;
+    canvas.setPointerCapture(e.pointerId);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(...pos(e));
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    ctx.lineTo(...pos(e));
+    ctx.stroke();
+  });
+  const end = () => (drawing = false);
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+
+  const out = h('div.result');
+  const controls = h('div.actions',
+    button('Clear', drawGrid, { kind: 'secondary' }),
+    button('Show', () => {
+      controls.remove();
+      add(out, h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, item.hanzi), selfRate((r) => done(r), { yes: 'Matched', no: 'Not yet' }));
+    })
+  );
+  add(el, 
+    h('p.eyebrow', 'Write it'),
+    h('p.prompt', item.english),
+    item.jyutping ? jyutping(item.jyutping) : null,
+    chars.length > 1 ? h('p.meta', `${chars.length} characters. Write them in order, small enough to fit.`) : null,
+    canvas,
+    controls,
+    out
+  );
+}
+
+function shuffle(a) {
+  const arr = [...a];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}

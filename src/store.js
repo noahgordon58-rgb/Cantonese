@@ -1,0 +1,419 @@
+// App state: content model, learner progress, local cache and sync.
+//
+// Progress safety (hard requirement: progress must never reset):
+//  - Every answer is written to localStorage first, then to Supabase.
+//  - Anything not yet sent waits in an outbox that survives app restarts and updates.
+//  - The server keeps the highest best_stage ever sent (database trigger), and every answer
+//    is also kept in an append-only history table.
+//  - Local data is keyed by user id and a storage version that we never reuse.
+
+import * as api from './api.js';
+import { buildModel, unlockedTopicIds, OWN_TOPIC_ID } from './content.js';
+import { applyResult, SKILLS } from './srs.js';
+import { tierBar, holdHighWater, itemsBar } from './progress.js';
+
+const NS = 'cz:v1';
+const listeners = new Set();
+
+export const state = {
+  syllabus: null,
+  user: null, // { id, email }
+  member: null, // { role, display_name }
+  members: [],
+  model: null,
+  nativeRows: [],
+  ownRows: [],
+  progress: new Map(), // `${id}|${skill}` -> { state, best, updatedAt }
+  notes: new Map(), // itemId -> soundalike
+  bars: {}, // skill -> high-water percentage shown
+  lastSync: null,
+  syncError: null,
+  online: navigator.onLine,
+};
+
+export function onChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function emit() {
+  for (const fn of listeners) fn();
+}
+
+const key = (name) => `${NS}:${state.user ? state.user.id : 'anon'}:${name}`;
+function load(name, fallback) {
+  try {
+    const raw = localStorage.getItem(key(name));
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(name, value) {
+  try {
+    localStorage.setItem(key(name), JSON.stringify(value));
+  } catch (e) {
+    console.error('Local save failed', e);
+  }
+}
+
+// ---- Boot -------------------------------------------------------------------
+
+export async function loadSyllabus() {
+  const res = await fetch('content/syllabus.json', { cache: 'no-cache' }).catch(() => fetch('content/syllabus.json'));
+  state.syllabus = await res.json();
+}
+
+/** Called once signed in. Loads cached data immediately, then syncs. */
+export async function startUser(session) {
+  state.user = { id: session.user.id, email: session.user.email };
+  // Cached first, so the app opens offline.
+  state.nativeRows = load('cache:native', []);
+  state.ownRows = load('cache:own', []);
+  state.member = load('cache:member', null);
+  state.members = load('cache:members', []);
+  const cachedProgress = load('progress', {});
+  state.progress = new Map(Object.entries(cachedProgress));
+  state.notes = new Map(Object.entries(load('notes', {})));
+  state.bars = load('bars', {});
+  rebuildModel();
+  emit();
+  await syncAll();
+}
+
+export function stopUser() {
+  state.user = null;
+  state.member = null;
+  state.progress = new Map();
+  state.notes = new Map();
+  emit();
+}
+
+export function rebuildModel() {
+  state.model = buildModel(state.syllabus, state.nativeRows, state.ownRows);
+}
+
+// ---- Sync -------------------------------------------------------------------
+
+let syncing = null;
+export function syncAll() {
+  if (!syncing) syncing = doSync().finally(() => (syncing = null));
+  return syncing;
+}
+
+async function doSync() {
+  if (!navigator.onLine) {
+    state.online = false;
+    emit();
+    return;
+  }
+  try {
+    await flushOutbox();
+    const [members, nativeRows, ownRows] = await Promise.all([api.fetchMembers(), api.fetchNative(), api.fetchOwnItems()]);
+    state.members = members;
+    state.member = members.find((m) => m.user_id === state.user.id) || null;
+    state.nativeRows = nativeRows;
+    state.ownRows = ownRows;
+    save('cache:members', members);
+    save('cache:member', state.member);
+    save('cache:native', nativeRows);
+    save('cache:own', ownRows);
+    if (state.member && state.member.role === 'learner') {
+      const [rows, notes] = await Promise.all([api.fetchProgress(), api.fetchNotes()]);
+      mergeServerProgress(rows);
+      for (const n of notes) if (n.soundalike != null && !state.notes.has(n.item_id)) state.notes.set(n.item_id, n.soundalike);
+      saveNotesLocal();
+      await flushOutbox();
+    }
+    rebuildModel();
+    updateBars();
+    state.lastSync = new Date();
+    state.syncError = null;
+    state.online = true;
+  } catch (e) {
+    console.error(e);
+    state.syncError = e.message;
+  }
+  emit();
+}
+
+function mergeServerProgress(rows) {
+  for (const r of rows) {
+    if (r.item_id.startsWith('_bar:')) {
+      const tier = r.item_id.slice(5);
+      state.bars[r.skill] = state.bars[r.skill] || {};
+      state.bars[r.skill][tier] = holdHighWater(state.bars[r.skill][tier], r.best_stage / 100);
+      continue;
+    }
+    const k = `${r.item_id}|${r.skill}`;
+    const local = state.progress.get(k);
+    const serverTime = Date.parse(r.updated_at);
+    if (!local) {
+      state.progress.set(k, { state: r.state, best: r.best_stage, updatedAt: serverTime });
+    } else {
+      local.best = Math.max(local.best || 0, r.best_stage || 0);
+      if (serverTime > (local.updatedAt || 0)) {
+        local.state = r.state;
+        local.updatedAt = serverTime;
+      }
+    }
+  }
+  saveProgressLocal();
+  save('bars', state.bars);
+}
+
+function saveProgressLocal() {
+  save('progress', Object.fromEntries(state.progress));
+}
+function saveNotesLocal() {
+  save('notes', Object.fromEntries(state.notes));
+}
+
+function outbox() {
+  return load('outbox', { progress: {}, log: [], notes: {} });
+}
+
+async function flushOutbox() {
+  const box = outbox();
+  const progressRows = Object.values(box.progress);
+  const notes = Object.entries(box.notes).map(([item_id, v]) => ({ user_id: state.user.id, item_id, soundalike: v.soundalike, updated_at: v.updatedAt }));
+  if (!progressRows.length && !box.log.length && !notes.length) return;
+  if (progressRows.length) await api.upsertProgress(progressRows);
+  if (box.log.length) await api.insertLog(box.log);
+  if (notes.length) await api.upsertNotes(notes);
+  // Only clear what we just sent: new answers may have arrived meanwhile.
+  const now = outbox();
+  for (const r of progressRows) {
+    const k = `${r.item_id}|${r.skill}`;
+    if (now.progress[k] && now.progress[k].updated_at === r.updated_at) delete now.progress[k];
+  }
+  const sentIds = new Set(box.log.map((l) => l.id));
+  now.log = now.log.filter((l) => !sentIds.has(l.id));
+  for (const n of notes) if (now.notes[n.item_id] && now.notes[n.item_id].updatedAt === n.updated_at) delete now.notes[n.item_id];
+  save('outbox', now);
+}
+
+export function pendingCount() {
+  const b = outbox();
+  return Object.keys(b.progress).length + b.log.length + Object.keys(b.notes).length;
+}
+
+let flushTimer = null;
+function scheduleFlush() {
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => {
+    if (navigator.onLine) flushOutbox().then(() => emit()).catch((e) => console.warn('Will retry sync', e));
+  }, 1500);
+}
+
+window.addEventListener('online', () => {
+  state.online = true;
+  syncAll();
+});
+window.addEventListener('offline', () => {
+  state.online = false;
+  emit();
+});
+
+// ---- Learner actions ----------------------------------------------------------
+
+export function bestMap() {
+  const m = new Map();
+  for (const [k, v] of state.progress) m.set(k, v.best || 0);
+  return m;
+}
+export function stateMap() {
+  const m = new Map();
+  for (const [k, v] of state.progress) if (v.state) m.set(k, v.state);
+  return m;
+}
+
+/** Record one answer. result: 'good' | 'close' | 'again'. */
+export function recordAnswer(itemId, skill, result, detail = {}) {
+  const k = `${itemId}|${skill}`;
+  const prev = state.progress.get(k);
+  const now = Date.now();
+  const { state: next, best } = applyResult(prev && prev.state, prev && prev.best, result, now);
+  const entry = { state: next, best: Math.max(best, (prev && prev.best) || 0), updatedAt: now };
+  state.progress.set(k, entry);
+  saveProgressLocal();
+
+  const box = outbox();
+  const iso = new Date(now).toISOString();
+  box.progress[k] = { user_id: state.user.id, item_id: itemId, skill, best_stage: entry.best, state: next, updated_at: iso };
+  box.log.push({
+    id: `${state.user.id.slice(0, 8)}-${now}-${Math.random().toString(36).slice(2, 8)}`,
+    user_id: state.user.id,
+    item_id: itemId,
+    skill,
+    result,
+    tone_score: Number.isFinite(detail.toneDistance) ? detail.toneDistance : null,
+    detail,
+    at: iso,
+  });
+  save('outbox', box);
+  scheduleFlush();
+  return entry;
+}
+
+/** Mark known words as introduced, spread over the coming days so they don't all fall due at once. */
+export function seedKnownItems(ids, perDay = 25) {
+  const now = Date.now();
+  const box = outbox();
+  ids.forEach((id, n) => {
+    const k = `${id}|speaking`;
+    if (state.progress.has(k)) return;
+    const due = now + Math.floor(n / perDay) * 86400000;
+    const st = { stage: 0, due, reps: 0, lapses: 0, last: null, introduced: true };
+    state.progress.set(k, { state: st, best: 0, updatedAt: now });
+    box.progress[k] = { user_id: state.user.id, item_id: id, skill: 'speaking', best_stage: 0, state: st, updated_at: new Date(now).toISOString() };
+  });
+  saveProgressLocal();
+  save('outbox', box);
+  scheduleFlush();
+}
+
+export function setSoundalike(itemId, text) {
+  const v = (text || '').trim();
+  if ((state.notes.get(itemId) || '') === v) return;
+  state.notes.set(itemId, v);
+  saveNotesLocal();
+  const box = outbox();
+  box.notes[itemId] = { soundalike: v, updatedAt: new Date().toISOString() };
+  save('outbox', box);
+  scheduleFlush();
+}
+
+/** Introduced item ids (any skill has a state). */
+export function introducedIds() {
+  const s = new Set();
+  for (const k of state.progress.keys()) s.add(k.split('|')[0]);
+  return s;
+}
+
+export function openTopicIds() {
+  return unlockedTopicIds(state.model, introducedIds());
+}
+
+/** Tier bar per skill, held at its high-water mark so the shown % never drops. */
+export function skillBars() {
+  const best = bestMap();
+  const out = {};
+  for (const skill of SKILLS) {
+    const bar = tierBar(state.model, skill, best);
+    const k = `${bar.tier}`;
+    const stored = state.bars[skill] && state.bars[skill][k];
+    out[skill] = { ...bar, pct: holdHighWater(stored, bar.pct) };
+  }
+  return out;
+}
+
+function updateBars() {
+  if (!state.user || !state.model || !state.member || state.member.role !== 'learner') return;
+  const bars = skillBars();
+  const box = outbox();
+  let changed = false;
+  for (const [skill, bar] of Object.entries(bars)) {
+    state.bars[skill] = state.bars[skill] || {};
+    if ((state.bars[skill][bar.tier] || 0) < bar.pct) {
+      state.bars[skill][bar.tier] = bar.pct;
+      changed = true;
+      box.progress[`_bar:${bar.tier}|${skill}`] = {
+        user_id: state.user.id,
+        item_id: `_bar:${bar.tier}`,
+        skill,
+        best_stage: Math.floor(bar.pct * 100),
+        state: {},
+        updated_at: new Date().toISOString(),
+      };
+    }
+  }
+  if (changed) {
+    save('bars', state.bars);
+    save('outbox', box);
+    scheduleFlush();
+  }
+}
+export { updateBars };
+
+export function ownWordsBar() {
+  const own = state.model.items.filter((i) => i.own && !i.retired);
+  return itemsBar(own, bestMap());
+}
+
+export function topicBar(topicId) {
+  const items = topicId === OWN_TOPIC_ID ? state.model.items.filter((i) => i.own) : state.model.items.filter((i) => i.topicId === topicId);
+  return itemsBar(items, bestMap());
+}
+
+/** Full export of this learner's data, for a manual backup. */
+export async function exportAll() {
+  let log = [];
+  try {
+    log = await api.fetchLog();
+  } catch {
+    /* offline: export without history */
+  }
+  return {
+    exported_at: new Date().toISOString(),
+    user: state.user.email,
+    progress: Object.fromEntries(state.progress),
+    notes: Object.fromEntries(state.notes),
+    own_words: state.ownRows,
+    bars: state.bars,
+    history: log,
+  };
+}
+
+// ---- Own words ----------------------------------------------------------------
+
+export async function addOwnWords(rows) {
+  const saved = await api.insertOwnItems(rows);
+  const byId = new Map(state.ownRows.map((r) => [r.id, r]));
+  for (const r of saved) byId.set(r.id, r);
+  state.ownRows = [...byId.values()];
+  save('cache:own', state.ownRows);
+  rebuildModel();
+  emit();
+  return saved;
+}
+
+export async function editOwnWord(id, patch) {
+  const row = await api.updateOwnItem(id, patch);
+  state.ownRows = state.ownRows.map((r) => (r.id === id ? row : r));
+  save('cache:own', state.ownRows);
+  rebuildModel();
+  emit();
+}
+
+// ---- Native-speaker actions -----------------------------------------------------
+
+export async function saveNativeRow(row) {
+  const saved = await api.saveNative({ ...row, updated_by: state.user.id, updated_at: new Date().toISOString() });
+  state.nativeRows = [...state.nativeRows.filter((r) => r.item_id !== saved.item_id), saved];
+  save('cache:native', state.nativeRows);
+  rebuildModel();
+  emit();
+  return saved;
+}
+
+export function nativeRow(itemId) {
+  return state.nativeRows.find((r) => r.item_id === itemId) || null;
+}
+
+// ---- Voice baselines (for tone comparison) ---------------------------------------
+
+export function baseline(who) {
+  const list = load(`baseline:${who}`, []);
+  return list.length ? { median: medianOf(list), count: list.length } : { median: 0, count: 0 };
+}
+export function addBaseline(who, medianHz) {
+  if (!medianHz) return;
+  const list = load(`baseline:${who}`, []);
+  list.push(medianHz);
+  save(`baseline:${who}`, list.slice(-40));
+}
+function medianOf(a) {
+  const s = [...a].sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}

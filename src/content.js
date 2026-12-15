@@ -1,0 +1,135 @@
+// Builds the item list the app uses from three layers:
+//   1. the syllabus (content/syllabus.json, written by us, draft until she checks it)
+//   2. her native layer (approvals, corrections, recordings) — her corrections always win
+//   3. the learner's own words
+// Pure functions, testable in Node.
+
+import { SKILLS } from './srs.js';
+
+export const OWN_TOPIC_ID = 'own';
+
+/** Merge one syllabus item with its native layer row (may be undefined). */
+export function mergeSyllabusItem(item, native) {
+  const n = native || {};
+  return {
+    id: item.id,
+    topicId: item.topic_id,
+    tier: item.tier,
+    order: item.order_in_topic,
+    type: item.type,
+    hanzi: n.hanzi_override || item.hanzi,
+    jyutping: n.jyutping_override || item.jyutping,
+    // Her correction replaces the casual form as well: what she says is the model.
+    jyutpingCasual: n.jyutping_override ? null : item.jyutping_casual,
+    english: n.english_override || item.english,
+    literal: item.literal,
+    usageNote: item.usage_note,
+    checkWithHer: item.check_with_her,
+    draft: { hanzi: item.hanzi, jyutping: item.jyutping, english: item.english },
+    approved: !!n.approved,
+    corrected: !!(n.hanzi_override || n.jyutping_override || n.english_override),
+    nativeNote: n.note || null,
+    audioNatural: n.audio_natural || null,
+    audioCareful: n.audio_careful || null,
+    pitchNatural: n.pitch_natural || null,
+    pitchCareful: n.pitch_careful || null,
+    own: false,
+    retired: item.content_status === 'retired',
+  };
+}
+
+export function mergeOwnItem(row, native) {
+  const n = native || {};
+  return {
+    id: row.id,
+    topicId: OWN_TOPIC_ID,
+    tier: null,
+    order: 0,
+    type: 'word',
+    hanzi: n.hanzi_override || row.hanzi || null,
+    jyutping: n.jyutping_override || row.jyutping || null,
+    jyutpingCasual: null,
+    english: n.english_override || row.english,
+    literal: null,
+    usageNote: row.note || null,
+    checkWithHer: null,
+    draft: { hanzi: row.hanzi, jyutping: row.jyutping, english: row.english },
+    approved: !!n.approved,
+    corrected: !!(n.hanzi_override || n.jyutping_override || n.english_override),
+    nativeNote: n.note || null,
+    audioNatural: n.audio_natural || null,
+    audioCareful: n.audio_careful || null,
+    pitchNatural: n.pitch_natural || null,
+    pitchCareful: n.pitch_careful || null,
+    own: true,
+    retired: !!row.retired,
+    createdAt: row.created_at,
+  };
+}
+
+/** Build the full model: { items, byId, topics, tiers }. */
+export function buildModel(syllabus, nativeRows = [], ownRows = []) {
+  const nativeById = new Map(nativeRows.map((r) => [r.item_id, r]));
+  const items = [];
+  for (const it of syllabus.items) items.push(mergeSyllabusItem(it, nativeById.get(it.id)));
+  for (const row of ownRows) items.push(mergeOwnItem(row, nativeById.get(row.id)));
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const topics = syllabus.topics.map((t) => ({
+    id: t.id,
+    tier: t.tier,
+    title: t.title,
+    order: t.order,
+    status: t.status,
+    canDo: t.can_do || [],
+    scenario: t.scenario,
+    dialogues: (t.dialogues || []).map((d) => ({ ...d, native: nativeById.get(d.id) || null })),
+    toneSet: t.tone_pairs && t.tone_pairs.length ? { id: `${t.id}-tones`, pairs: t.tone_pairs, native: nativeById.get(`${t.id}-tones`) || null } : null,
+    itemIds: t.item_ids,
+  }));
+  return { items, byId, topics, tiers: syllabus.tiers, nativeById };
+}
+
+/** Skills an item can be practised in right now, given its best stages per skill. */
+export function availableSkills(item, bestBySkill = {}) {
+  const out = [];
+  const spoken = (bestBySkill.speaking || 0) >= 1;
+  if (item.audioNatural) out.push('listening');
+  out.push('speaking');
+  if (item.hanzi && spoken) out.push('reading');
+  if (item.jyutping && spoken) out.push('typing');
+  if (item.hanzi && (bestBySkill.reading || 0) >= 1) out.push('writing');
+  return out.filter((s) => SKILLS.includes(s));
+}
+
+/**
+ * Topics the learner can see. Topics unlock in order: the next one opens once every
+ * item in all earlier topics has been introduced. Future topics stay hidden.
+ */
+export function unlockedTopicIds(model, introducedIds) {
+  const open = [];
+  const ordered = [...model.topics].sort((a, b) => a.order - b.order);
+  for (const t of ordered) {
+    if (t.status !== 'detailed') break; // outlines are not ready to learn
+    open.push(t.id);
+    const allIntroduced = t.itemIds.every((id) => introducedIds.has(id));
+    if (!allIntroduced) break;
+  }
+  return open;
+}
+
+/** Recording requests for her, in priority order: current topics first, then the learner's own words. */
+export function recordingQueue(model, topicIds) {
+  const out = [];
+  for (const tid of topicIds) {
+    const t = model.topics.find((x) => x.id === tid);
+    if (!t) continue;
+    for (const id of t.itemIds) {
+      const it = model.byId.get(id);
+      if (it && !it.retired) out.push({ kind: 'item', item: it });
+    }
+    for (const d of t.dialogues) out.push({ kind: 'dialogue', topic: t, dialogue: d });
+    if (t.toneSet) out.push({ kind: 'tones', topic: t, toneSet: t.toneSet });
+  }
+  for (const it of model.items) if (it.own && !it.retired) out.push({ kind: 'item', item: it });
+  return out;
+}

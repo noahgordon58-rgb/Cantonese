@@ -1,0 +1,8 @@
+// Fill these in after creating your Supabase project:
+// Supabase dashboard > Project Settings > API Keys (or "Connect" at the top of the dashboard).
+// The publishable (anon) key is designed to be public: the database rules in
+// supabase/schema.sql are what keep the data private. Never put the secret key here.
+window.APP_CONFIG = {
+  supabaseUrl: 'https://YOUR-PROJECT-ID.supabase.co',
+  supabaseKey: 'YOUR-PUBLISHABLE-OR-ANON-KEY',
+};
