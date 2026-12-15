@@ -4,5 +4,5 @@
 // supabase/schema.sql are what keep the data private. Never put the secret key here.
 window.APP_CONFIG = {
   supabaseUrl: 'https://oayphyhrhavazpmtneac.supabase.co',
-  supabaseKey: 'YOUR-PUBLISHABLE-OR-ANON-KEY',
+  supabaseKey: 'sb_publishable_K-5VCEpNdjCAGoO0yVTRQg_ZaMWXcP2',
 };
