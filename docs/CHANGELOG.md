@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (16 December 2026)
+
+- Noah's notebook (lessons 1 to 14, 309 words and phrases) is merged into his account automatically on first sign-in: 303 new words, 6 linked to course phrases. Skips anything already there and never overwrites a sound-alike. Words start as reviews, 25 a day, and appear on the "Check your sound-alikes" screen.
+- Word import moved to `src/words.js`, shared by the import screen and the merge.
+
 ## 0.2.0 (16 December 2026)
 
 - New look: warm parchment, from Noah's reference. Cream paper background, red buttons with gold cloud-scroll ends, green Play and record buttons, fretwork corners on cards, serif headings and Song-style characters for large Chinese text. Hand-drawn SVG artwork: misty hills with a pagoda, a gold cloud, plum blossom, bamboo on her side, and a red dragon on the sign-in screen (about 9 KB in all).

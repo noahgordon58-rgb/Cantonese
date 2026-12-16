@@ -3,6 +3,7 @@
 import { h, button, icon, toast } from './ui.js';
 import * as api from './api.js';
 import * as store from './store.js';
+import { mergeStarterWords } from './words.js';
 import { route as addRoute, render, navigate, setFallback } from './router.js';
 import { renderToday, renderTopics, renderTopic, renderWords, renderYou, renderCheck } from './views/learner.js';
 import { renderPractice } from './views/practice.js';
@@ -112,6 +113,10 @@ async function startSignedIn(session) {
   }
   store.updateBars();
   render();
+  // One-off: bring in the words from Noah's notebook (skips any already there).
+  mergeStarterWords()
+    .then((n) => n && toast(`Added ${n} of your words. Check them under Words.`, { ms: 6000 }))
+    .catch((e) => console.warn('Word merge will retry next time', e));
 }
 
 async function boot() {

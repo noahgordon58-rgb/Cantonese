@@ -263,13 +263,23 @@ try {
     check('Today shows five skill bars', (await page.locator('.tierbar').count()) === 5);
     check('listening is open because she has recorded', !(await page.locator('.chip', { hasText: 'Listening' }).isDisabled()));
 
+    // His notebook words are merged automatically on first sign-in.
+    await page.waitForFunction(() => document.body.textContent.includes('of your words'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const starter = db.learner_items.length;
+    check('notebook words merged on first sign-in', starter > 290, `${starter} words`);
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    await page.waitForTimeout(2000);
+    check('merge does not run twice', db.learner_items.length === starter, `${db.learner_items.length}`);
+
     // Import words.
     await page.click('.tab >> text=Words');
     await page.waitForTimeout(800);
     await shot(page, '21a-words-empty');
     console.log('   errors so far:', page.errors.join(' | '));
     await page.click('text=Add or import words');
-    await page.fill('textarea', 'English,Sound-alike,Characters,Jyutping\nwater,sore,水,seoi2\nI / me,or,我,ngo5\ngood morning,joe sun,早晨,zou2 san4\n"tea, hot",chaa,熱茶,jit6 caa4');
+    await page.fill('textarea', 'English,Sound-alike,Characters,Jyutping\napple,ah pull,蘋果,ping4 gwo2\nI / me,or,我,ngo5\ngood morning,joe sun,早晨,zou2 san4\n"tea, hot",chaa,熱茶,jit6 caa4');
     await page.waitForSelector('text=Ready to import 4 words');
     await shot(page, '21-import');
     await page.click('button:has-text("Import 4 words")');
@@ -277,7 +287,7 @@ try {
     await shot(page, '21b-after-import');
     console.log('   errors after import:', page.errors.join(' | '), db.learner_items.length);
     await page.waitForSelector('.item-row');
-    check('imported 3 new words, linked 1 to the syllabus', db.learner_items.length === 3, `${db.learner_items.length} rows`);
+    check('imported 3 new words, linked 1 to the syllabus', db.learner_items.length - starter === 3, `${db.learner_items.length - starter} new rows`);
     check('sound-alike for the matched phrase kept on the syllabus item', await page.evaluate(() => JSON.stringify(localStorage).includes('joe sun')));
     await shot(page, '22-words');
 
@@ -292,10 +302,14 @@ try {
     await page.fill('form input', 'my own spelling');
     await page.click('button:has-text("Save")');
     await page.waitForTimeout(500);
-    await page.click('button:has-text("Yes, that")');
+    for (let n = 0; n < 400 && !(await page.locator('text=All checked.').count()); n++) {
+      await page.click('button:has-text("Yes, that")');
+      await page.waitForTimeout(40);
+    }
     await page.waitForSelector('text=All checked.');
     await page.waitForTimeout(2000);
-    check('check screen: every imported word confirmed', db.learner_items.every((r) => r.source === 'import-checked'), db.learner_items.map((r) => r.source).join(','));
+    const notChecked = db.learner_items.filter((r) => r.source !== 'import-checked');
+    check('check screen: every imported word confirmed', notChecked.length === 0, `${notChecked.length} unchecked`);
     check('check screen: typed spelling saved as the sound-alike', db.learner_notes.some((n) => n.soundalike === 'my own spelling'));
 
     // Daily 15.

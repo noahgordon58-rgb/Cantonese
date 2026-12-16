@@ -3,16 +3,16 @@
 // falling back to the cached copy when offline. Supabase requests are never cached here.
 // Progress is never stored in these caches, so clearing them can't lose progress.
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const SHELL_CACHE = `cz-shell-${VERSION}`;
 const KEEP = new Set([SHELL_CACHE, 'cz-audio-v1']);
 const SHELL = [
   './',
   'index.html',
-  'styles.css?v=0.2.0',
-  'config.js?v=0.2.0',
+  'styles.css?v=0.2.1',
+  'config.js?v=0.2.1',
   'vendor/supabase.js',
-  'src/app.js?v=0.2.0',
+  'src/app.js?v=0.2.1',
   'src/api.js',
   'src/audio.js',
   'src/content.js',
@@ -29,6 +29,7 @@ const SHELL = [
   'src/wordlist.js',
   'src/views/exercises.js',
   'src/views/import.js',
+  'src/words.js',
   'src/views/learner.js',
   'src/views/native.js',
   'src/views/practice.js',

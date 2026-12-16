@@ -1,7 +1,7 @@
 // Add one word, or import a list (pasted text or a CSV/TSV file).
 
 import { h, button, toast, add } from '../ui.js';
-import { state, addOwnWords, seedKnownItems, setSoundalike } from '../store.js';
+import { importWords as importRows } from '../words.js';
 import { parseWordList } from '../wordlist.js';
 
 export function renderImport(el, onDone) {
@@ -13,7 +13,7 @@ export function renderImport(el, onDone) {
       e.preventDefault();
       const d = new FormData(one);
       try {
-        await importRows([{ english: d.get('english'), soundalike: d.get('soundalike'), hanzi: d.get('hanzi'), jyutping: d.get('jyutping') }], true);
+        await importRows([{ english: d.get('english'), soundalike: d.get('soundalike'), hanzi: d.get('hanzi'), jyutping: d.get('jyutping') }], { alreadyKnown: true });
         one.reset();
         toast('Word added');
         onDone && onDone();
@@ -58,7 +58,7 @@ export function renderImport(el, onDone) {
       }, { kind: 'secondary' }), button(`Import ${parsed.length} words`, async (e) => {
         e.currentTarget.disabled = true;
         try {
-          const n = await importRows(parsed, known.checked);
+          const n = await importRows(parsed, { alreadyKnown: known.checked });
           toast(`Imported ${n} words`);
           onDone && onDone();
         } catch (err) {
@@ -84,35 +84,4 @@ export function renderImport(el, onDone) {
     preview
   );
   add(el, one, list);
-}
-
-/** Save rows. Words matching a syllabus phrase are linked to it instead of duplicated. */
-async function importRows(rows, alreadyKnown) {
-  const syllabusByHanzi = new Map();
-  for (const i of state.model.items) if (!i.own && i.hanzi) syllabusByHanzi.set(i.hanzi.replace(/[。，！？.,!?\s]/g, ''), i);
-  const existingOwn = new Set(state.ownRows.map((r) => `${r.hanzi || ''}|${r.english.toLowerCase()}`));
-  const stamp = Date.now().toString(36);
-  const newRows = [];
-  const knownIds = [];
-  rows.forEach((r, n) => {
-    const english = (r.english || '').trim();
-    if (!english) return;
-    const hanzi = (r.hanzi || '').trim() || null;
-    const match = hanzi && syllabusByHanzi.get(hanzi.replace(/[。，！？.,!?\s]/g, ''));
-    if (match) {
-      if (r.soundalike) setSoundalike(match.id, r.soundalike);
-      knownIds.push(match.id);
-      return;
-    }
-    if (existingOwn.has(`${hanzi || ''}|${english.toLowerCase()}`)) return;
-    const id = `w-${stamp}-${String(n).padStart(4, '0')}`;
-    // Imported lists are marked 'import' until the learner confirms each sound-alike on the check screen.
-    newRows.push({ id, owner: state.user.id, english, hanzi, jyutping: (r.jyutping || '').trim() || null, note: (r.note || '').trim() || null, source: rows.length > 1 ? 'import' : 'added' });
-    if (r.soundalike) setSoundalike(id, r.soundalike);
-    knownIds.push(id);
-  });
-  if (newRows.length) await addOwnWords(newRows);
-  if (alreadyKnown) seedKnownItems(knownIds);
-  else seedKnownItems(knownIds, 5);
-  return knownIds.length;
 }

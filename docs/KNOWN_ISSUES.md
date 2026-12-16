@@ -29,3 +29,5 @@
 - Recordings made in Chrome are webm/opus; on iPhone, mp4/AAC. Her iPhone recordings play on Android. Recordings made in desktop Chrome may not play on an older iPhone (iOS below 17); this only matters if she records from a computer.
 - The fake-microphone test loops a 1.8 s clip, so a recording can contain the clip twice; one textbook comparison in the test reads "different" for that reason. Not a bug in the app.
 - If Supabase pauses the project after a week of no use, the app shows a sync error until it is resumed in the dashboard. Answers given meanwhile stay safe on the phone.
+
+- `content/starter-words.json` (Noah's notebook words and sound-alikes) is in the public repository, because the app has to load it from GitHub Pages. It holds vocabulary only, no recordings or personal details.
