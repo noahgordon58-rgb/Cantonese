@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 (16 December 2026)
+
+- **New app icon** from Noah's artwork: 粵 in a red speech bubble, bauhinia flower, teal Hong Kong skyline, cream with a gold border. Outer white margin and shadow cropped; corners transparent on the standard icons and filled with cream on the iPhone and Android "maskable" icons. The maskable icon is scaled so 粵 and the flower sit inside Android's safe zone. The skyline is recognisable down to about 48 px and becomes a teal band below that. Favicon is now a PNG (`icons/favicon-48.png`); the old `icons/icon.svg` is removed. How they were made: DESIGN_SYSTEM.md, "App icon".
 ## 0.3.0 (16 December 2026)
 
 All seven changes Noah approved on 16 Dec.

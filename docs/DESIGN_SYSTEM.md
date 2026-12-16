@@ -56,3 +56,7 @@ Synthesised with Web Audio, pentatonic bell tones, no files. Tap (buttons), good
 - No counters ("5 of 12"), streaks or scores visible to the learner. Time progress in a session is a thin bar, not a number.
 - Touch targets at least 44 px. Every icon-only button has an `aria-label`. Decoration is CSS-only, so screen readers skip it.
 - Motion: short rise-in for exercise cards, bar fills ease in; all disabled with `prefers-reduced-motion`.
+
+## App icon (0.3.1)
+
+Noah's artwork (1254 px square, 粵 speech bubble, bauhinia, skyline, gold border). Files in `icons/`: `icon-192.png` and `icon-512.png` (rounded shape, transparent corners), `icon-maskable-512.png` (whole badge centred on cream, flower tip inside the 40% safe circle), `apple-touch-icon.png` (180 px, cream corners, iOS rounds it), `favicon-48.png`. All are 256-colour PNGs. To regenerate from a new source: crop to the gold border, flood-fill the white background from the corners to alpha, then export the sizes above.
