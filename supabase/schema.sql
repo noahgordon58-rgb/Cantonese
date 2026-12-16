@@ -188,6 +188,30 @@ create policy "own log insert" on public.review_log
 -- No update or delete policies: the log is append-only.
 
 -- ---------------------------------------------------------------------------
+-- Phrase of the day (added in app 0.3.0). One phrase a day for the learner to say to her.
+-- He picks and logs it; she can see it so she can listen out for it.
+-- ---------------------------------------------------------------------------
+create table if not exists public.phrase_of_day (
+  learner_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  day date not null,
+  item_id text not null,
+  said_at timestamptz,
+  understood boolean,
+  updated_at timestamptz not null default now(),
+  primary key (learner_id, day)
+);
+alter table public.phrase_of_day enable row level security;
+drop policy if exists "members read phrase of the day" on public.phrase_of_day;
+create policy "members read phrase of the day" on public.phrase_of_day
+  for select to authenticated using (public.is_member());
+drop policy if exists "learner writes phrase of the day" on public.phrase_of_day;
+create policy "learner writes phrase of the day" on public.phrase_of_day
+  for insert to authenticated with check (learner_id = auth.uid() and public.is_member());
+drop policy if exists "learner updates phrase of the day" on public.phrase_of_day;
+create policy "learner updates phrase of the day" on public.phrase_of_day
+  for update to authenticated using (learner_id = auth.uid()) with check (learner_id = auth.uid());
+
+-- ---------------------------------------------------------------------------
 -- Audio storage: private bucket. Members can listen; only the native speaker uploads.
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public)

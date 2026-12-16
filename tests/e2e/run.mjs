@@ -52,8 +52,8 @@ const USERS = {
   'noah@example.com': { id: '11111111-1111-4111-8111-111111111111', role: 'learner', name: 'Noah' },
   'her@example.com': { id: '22222222-2222-4222-8222-222222222222', role: 'native', name: 'Mei' },
 };
-const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], storage: new Map() };
-const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'] };
+const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], phrase_of_day: [], storage: new Map() };
+const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'], phrase_of_day: ['learner_id', 'day'] };
 const tokens = new Map();
 
 function userFromAuth(headers) {
@@ -130,6 +130,10 @@ async function fakeSupabase(route) {
       const r = { ...r0 };
       if (ownOnly && !r.user_id) r.user_id = me.id;
       if (table === 'learner_items' && !r.owner) r.owner = me.id;
+      if (table === 'phrase_of_day') {
+        if (me.role !== 'learner' || (r.learner_id && r.learner_id !== me.id)) return json(403, { message: 'row-level security' });
+        r.learner_id = me.id;
+      }
       if (table === 'learner_items') r.created_at = r.created_at || new Date().toISOString();
       const k = KEYS[table];
       const i = rows.findIndex((x) => k.every((c) => x[c] === r[c]));
@@ -161,7 +165,7 @@ async function fakeSupabase(route) {
 // ---------------------------------------------------------------- browser
 await mkdir(OUT, { recursive: true });
 const browser = await playwright.chromium.launch({
-  executablePath: '/usr/bin/google-chrome',
+  executablePath: process.env.CHROME || '/usr/bin/google-chrome',
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${join(ROOT, 'tests/e2e/fake-voice.wav')}`, '--autoplay-policy=no-user-gesture-required'],
 });
 
@@ -320,6 +324,8 @@ try {
     let steps = 0;
     let summary = false;
     let toneVerdicts = [];
+    const sylChips = [];
+    let sylPanelOk = false;
     while (steps < 40) {
       if (await page.locator('.summary').count()) { summary = true; break; }
       await page.waitForSelector('.exercise', { timeout: 10000 });
@@ -337,6 +343,15 @@ try {
         await record(page, 1900);
         await page.waitForSelector('text=Were the sounds right?', { timeout: 15000 });
         toneVerdicts.push((await page.textContent('.verdict')).trim());
+        sylChips.push(await page.locator('.syl-chip').count());
+        if (!sylPanelOk && (await page.locator('.syl-chip').count())) {
+          await page.locator('.syl-chip').first().click();
+          await page.waitForSelector('.syl-panel:not([hidden]) .syl-note');
+          sylPanelOk = (await page.locator('.syl-panel .rec-btn').count()) === 1;
+          const yours = page.locator('.syl-panel button:has-text("Yours")');
+          if (await yours.count()) await yours.click();
+          await shot(page, '45-syllable-feedback');
+        }
         await shot(page, `4${steps % 10}-speaking-result`);
         await page.click('.exercise >> text=Yes');
       } else if (eyebrow === 'Type it') {
@@ -363,6 +378,8 @@ try {
     console.log('   tone verdicts:', toneVerdicts.slice(0, 4).join(' / '));
     check('session included intros, listening and speaking', seen.has('New phrase') && seen.has('Listen') && seen.has('Say it'));
     check('tone feedback produced a verdict (not "couldn\'t hear")', toneVerdicts.some((v) => !/couldn't hear/.test(v)));
+    check('speaking result shows a chip per syllable', sylChips.some((n) => n > 0), sylChips.join(','));
+    check('tapping a syllable opens its note, playback and a one-syllable retry', sylPanelOk);
     const summaryText = await page.textContent('.summary');
     check('summary has a plain-English can-do line', /You can now/.test(summaryText));
     check('summary has no "x of y" counters', !/\d+\s+of\s+\d+/.test(summaryText));
@@ -425,7 +442,8 @@ try {
     await page.goto('http://localhost:5173/#/topics');
     await page.waitForSelector('.topic-card');
     await shot(page, '60-topics');
-    check('only the first topic (and your words) are visible', (await page.locator('.topic-card').count()) === 2);
+    const visibleTopics = await page.locator('.topic-card').allTextContents();
+    check('only the first topic (and your words, and the app-words topic once met) are visible', visibleTopics.filter((t) => !t.includes('Words around the app')).length === 2, visibleTopics.map((t) => t.slice(0, 20)).join(' / '));
     await page.click('.topic-card >> nth=0');
     await page.waitForSelector('text=What this topic gives you');
     await shot(page, '61-topic');
@@ -443,6 +461,125 @@ try {
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('text=Download a backup')]);
     check('backup download starts', /cantonese-progress-/.test(download.suggestedFilename()), download.suggestedFilename());
     check('no errors on the learner side', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|fetch/.test(e)).length === 0, page.errors.join(' | '));
+
+    // ---- 0.3.0 features ----------------------------------------------------------
+    // Phrase of the day: he says it, she understood.
+    await page.goto('http://localhost:5173/#/');
+    await page.waitForSelector('.pod');
+    await shot(page, '80-phrase-of-day');
+    check('phrase of the day appears on Today', (await page.locator('.pod button:has-text("I said it")').count()) === 1);
+    await page.click('.pod button:has-text("I said it")');
+    await page.click('.pod button:has-text("Yes")');
+    await page.waitForSelector('.pod-done');
+    await page.waitForTimeout(2500);
+    const podRow = db.phrase_of_day[0];
+    check('phrase of the day is shared with the server', !!(podRow && podRow.understood === true && podRow.said_at), JSON.stringify(podRow));
+
+    // Focus picker: Struggling across everything.
+    await page.click('.seg:has-text("Struggling")');
+    await page.click('.chip-all');
+    await page.waitForSelector('.session');
+    await page.waitForTimeout(500);
+    check('focus picker starts a Struggling session', (await page.textContent('.session-title')).includes('Struggling'), await page.textContent('.session-title'));
+    await shot(page, '81-struggling');
+    if (!(await page.locator('.summary').count())) await page.click('[aria-label="End session"]');
+    await page.waitForSelector('.summary');
+
+    // Listening formats: make her four phrases mature, then practise listening.
+    const uid = USERS['noah@example.com'].id;
+    await page.waitForTimeout(3000); // let any sync finish, so it can't overwrite the change
+    await page.evaluate(({ uid }) => {
+      const key = `cz:v1:${uid}:progress`;
+      const p = JSON.parse(localStorage.getItem(key));
+      const now = Date.now();
+      const stages = { 't01-001': 6, 't01-002': 3, 't01-003': 3, 't01-004': 6 };
+      for (const [id, stage] of Object.entries(stages)) {
+        p[`${id}|listening`] = { state: { stage, due: now - 1000, reps: 5, lapses: 0, last: now - 86400000, introduced: true }, best: stage, updatedAt: now };
+      }
+      localStorage.setItem(key, JSON.stringify(p));
+    }, { uid });
+    await page.goto('http://localhost:5173/#/');
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    await page.evaluate(() => (location.hash = '#/practice?mode=skill&skill=listening&focus=recap'));
+    await page.waitForSelector('.exercise');
+    const formats = new Set();
+    let diffShown = false;
+    for (let n = 0; n < 40 && !(await page.locator('.summary').count()); n++) {
+      await page.waitForSelector('.exercise .prompt', { timeout: 8000 });
+      const prompt = (await page.textContent('.exercise .prompt')).trim();
+      if (prompt === 'Put her words in order') {
+        if (!formats.has('tiles')) await shot(page, '82-listen-tiles');
+        formats.add('tiles');
+        const tiles = page.locator('.tile-bank .tile');
+        const need = await page.evaluate(() => document.querySelectorAll('.tile-bank .tile').length);
+        for (let k = 0; k < need && (await page.locator('.actions button:has-text("Check")').isDisabled()); k++) await tiles.nth(k).click();
+        await page.click('.actions button:has-text("Check")');
+        await page.click('text=Continue');
+      } else if (await page.locator('.exercise .input-jp').count()) {
+        formats.add('type');
+        await page.fill('.input-jp', 'nei5 hou3');
+        await page.click('button:has-text("Check")');
+        if (await page.locator('.typed-diff').count()) {
+          diffShown = true;
+          if (!formats.has('diffshot')) await shot(page, '83-listen-type-diff');
+          formats.add('diffshot');
+        }
+        await page.click('text=Continue');
+      } else {
+        formats.add('choice');
+        await page.locator('.option').first().click();
+        await page.click('text=Continue');
+      }
+    }
+    if (!(await page.locator('.summary').count())) await page.click('[aria-label="End session"]');
+    check('listening uses word tiles and typing for mature phrases', formats.has('tiles') && formats.has('type'), [...formats].join(', '));
+    check('a wrong typed answer shows exactly which syllable or tone was off', diffShown);
+
+    // Gradually-Cantonese labels: learn the word for "listening" (聽).
+    await page.waitForTimeout(3000); // let any sync finish, so it can't overwrite the change
+    await page.evaluate(({ uid }) => {
+      const key = `cz:v1:${uid}:progress`;
+      const p = JSON.parse(localStorage.getItem(key));
+      const now = Date.now();
+      p['ui-001|speaking'] = { state: { stage: 2, due: now + 86400000, reps: 3, lapses: 0, last: now, introduced: true }, best: 2, updatedAt: now };
+      localStorage.setItem(key, JSON.stringify(p));
+    }, { uid });
+    await page.goto('http://localhost:5173/#/');
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    const chipText = await page.locator('.chip').nth(1).innerText();
+    check('a learnt label switches to Jyutping', chipText.includes('teng1'), chipText);
+    await page.waitForTimeout(3000); // let any sync finish, so it can't overwrite the change
+    await page.evaluate(({ uid }) => {
+      const key = `cz:v1:${uid}:progress`;
+      const p = JSON.parse(localStorage.getItem(key));
+      const now = Date.now();
+      p['ui-001|reading'] = { state: { stage: 2, due: now + 86400000, reps: 3, lapses: 0, last: now, introduced: true }, best: 2, updatedAt: now };
+      localStorage.setItem(key, JSON.stringify(p));
+    }, { uid });
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    const chipZh = await page.locator('.chip').nth(1).innerText();
+    check('once it can be read, the label switches to characters', chipZh.includes('聽'), chipZh);
+    await page.locator('.chip').nth(1).locator('[data-en]').dispatchEvent('contextmenu');
+    await page.waitForSelector('.label-bubble');
+    check('press and hold shows the English', (await page.textContent('.label-bubble')) === 'Listening');
+    await shot(page, '84-cantonese-label');
+    check('no errors in the new features', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|fetch/.test(e)).length === 0, page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  // ---- Her side sees his phrase of the day
+  {
+    const { ctx, page } = await newPhone();
+    await signIn(page, 'her@example.com');
+    await page.waitForSelector('text=Recordings');
+    await page.waitForTimeout(1000);
+    const pod = await page.locator('.pod').textContent().catch(() => '');
+    check('her side shows the phrase of the day and that she understood', /phrase of the day/.test(pod) && /understood/.test(pod), pod.slice(0, 80));
+    await shot(page, '85-native-phrase-of-day');
+    check('her list includes the words behind the app', (await page.locator('.section-title', { hasText: 'Words around the app' }).count()) === 1);
     await ctx.close();
   }
 

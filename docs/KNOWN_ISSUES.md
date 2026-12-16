@@ -1,6 +1,6 @@
 # Known issues and limitations
 
-*Last updated: 15 December 2026*
+*Last updated: 16 December 2026 (0.3.0)*
 
 ## Not yet verified
 
@@ -11,12 +11,18 @@
 - **Feedback sounds and vibration** have only been checked for errors in headless Chrome, which has no speakers. Their volume and feel on real phones are untested. iPhone does not support vibration, so her side gets sounds only. On iPhone, sounds follow the silent switch.
 - **Serif Chinese** (Song style) for large characters uses fonts already on the phone. If a phone has none, it falls back to the normal sans-serif Chinese font.
 
+- **Per-syllable tone feedback is untested on real voices** and only tested on synthetic ones. Syllable boundaries are estimates where syllables run together (m, n, ng, l, j, w or vowel starts); expect some wrong ✗ marks until thresholds are tuned. Judged against textbook tone shapes, not her exact pitch; it can't tell changed tones (變調) apart from mistakes unless her Jyutping records them. Particles are not marked. Pitch only: it can't check consonants or vowels (no paid speech recognition, by budget).
+- **"Hear her part"** needs her recording decoded on his phone. If that fails (older format mismatch), the whole recording plays instead.
+- **Phrase of the day on her side needs `supabase/schema.sql` run again** (new `phrase_of_day` table). Until then his side works, keeps the day's phrase on his phone, and says it isn't shared yet.
+- **Interface words (33)** are drafts awaiting Valerie: especially 撈埋 (lou1 or lou4? natural for "Mix"?) and 生字 (saang1 or sang1?). They appear on her recording list with a Question badge.
+- **Labels in Cantonese** use press-and-hold for English. On some Android browsers a long press on a link may still briefly show the browser's own menu.
+- **Listening tiles** need one character per syllable; phrases with English loans or "..." patterns fall back to choice or typing.
+
 ## Limitations by design (for now)
 
 - "Were the sounds right?" in speaking is self-marked. The app checks tones only.
 - Writing and reading are self-marked; no stroke-order checking.
 - Level tones (1, 3, 6) are compared by shape only until the app has heard five recordings from each voice.
-- Tone feedback compares the whole phrase. It doesn't yet say *which* syllable was off, beyond the chart and a tip about the first syllable.
 - Culture notes from the syllabus are not shown yet: each needs her approval and there is no approval screen for them yet.
 - Listening needs her recordings; until then that bar can't move.
 - Tier bars move slowly by design: a phrase counts fully only after surviving about a month. Early sessions show small movements.

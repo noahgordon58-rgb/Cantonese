@@ -153,6 +153,34 @@ export function resample(seq, n) {
   return out;
 }
 
+/**
+ * Dynamic time warping alignment. Returns the matched index pairs [[i, j], ...] from start to end,
+ * used to find where each syllable sits in a recording.
+ */
+export function dtwPath(a, b, band = 0.3) {
+  const n = a.length, m = b.length;
+  if (!n || !m) return [];
+  const w = Math.max(Math.ceil(Math.max(n, m) * band), Math.abs(n - m) + 1);
+  const D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(Infinity));
+  D[0][0] = 0;
+  for (let i = 1; i <= n; i++) {
+    const centre = Math.round((i * m) / n);
+    for (let j = Math.max(1, centre - w); j <= Math.min(m, centre + w); j++) {
+      D[i][j] = Math.abs(a[i - 1] - b[j - 1]) + Math.min(D[i - 1][j - 1], D[i - 1][j], D[i][j - 1]);
+    }
+  }
+  const path = [];
+  let i = n, j = m;
+  while (i > 0 && j > 0) {
+    path.push([i - 1, j - 1]);
+    const diag = D[i - 1][j - 1], up = D[i - 1][j], left = D[i][j - 1];
+    if (diag <= up && diag <= left) { i--; j--; }
+    else if (up <= left) i--;
+    else j--;
+  }
+  return path.reverse();
+}
+
 /** Dynamic time warping with a band constraint. Returns mean absolute difference along the path. */
 export function dtwDistance(a, b, band = 0.25) {
   const n = a.length, m = b.length;
@@ -222,9 +250,12 @@ export function mean(arr) {
   return arr.reduce((s, v) => s + v, 0) / (arr.length || 1);
 }
 
-/** Full analysis of one recording: returns { hz: voiced Hz list, medianHz, durationVoiced }. */
+/**
+ * Full analysis of one recording: returns { hz: voiced Hz list, medianHz, voicedSeconds, frames }.
+ * frames (with times) are kept for per-syllable feedback.
+ */
 export function analyse(samples, sampleRate, cfg = PITCH_CONFIG) {
   const frames = yinPitchTrack(samples, sampleRate, cfg);
   const hz = voicedHz(frames);
-  return { hz, medianHz: median(hz), voicedSeconds: (hz.length * cfg.frameMs) / 1000 };
+  return { hz, medianHz: median(hz), voicedSeconds: (hz.length * cfg.frameMs) / 1000, frames };
 }

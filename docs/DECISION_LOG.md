@@ -2,6 +2,16 @@
 
 Newest first. "Noah" = owner decision. "Claude" = routine decision made during development, open to change.
 
+## 16 December 2026 (0.3.0)
+
+- **Noah:** Tier-up at about 90% of a tier, not 100%. New phrases and topics never wait for a tier-up.
+- **Noah:** Listening mixes formats: multiple choice, put given words in order, type it in full. **Claude:** formats harden with the phrase's listening stage (0–1 choice; 2–3 mostly tiles; 4+ mostly typing), and tiles and typing are in Cantonese, not English.
+- **Noah:** Focus picker Recap / Mix / New / Struggling, also inside topics. **Claude:** New capped at 10 with a recheck of each before the end; Daily 15 stays Mix; Recap moves stages only for due items (as before).
+- **Noah:** Auto-balance new phrases against review load, with no visible counts. **Claude:** light day (10 or fewer due) = base + 2; heavy day (45 or more) = 1; linear between.
+- **Noah:** Phrase of the day for Valerie, with "I said it" and "did she understand?"; she sees it too. **Claude:** "Not quite" flags the phrase for Struggling without dropping its stage (a real-life misunderstanding isn't necessarily a pronunciation miss). Needs a new shared table.
+- **Noah:** Gradually-Cantonese interface, switching when each word is learnt, not after a set time. **Claude:** "learnt" = stage 2 (remembered across a day); Sign out needs stage 4 in speaking (Jyutping) and reading (characters). Interface words are excluded from tier bars (like own words) so they don't shift tier sizes. "Retire word" stays in English. One interface word per session.
+- **Noah:** Precise feedback per syllable and per typed syllable. **Claude:** no paid speech recognition (free-tier budget), so per-syllable checks use pitch only and are judged against textbook tone shapes.
+
 ## 15 December 2026
 
 - **Claude:** Tone feedback uses raw microphone audio, and her pitch line is saved with each recording. Reason: in testing, Chrome could not decode its own mp4 recordings, so cross-phone decoding is unreliable.

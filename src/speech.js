@@ -9,6 +9,7 @@
 import { decode } from './audio.js';
 import { analyse, toSemitones, compareContours, median } from './pitch.js';
 import { targetContour } from './tones.js';
+import { judgeSyllables } from './syllables.js';
 import { audioBlob } from './api.js';
 import { baseline, addBaseline } from './store.js';
 
@@ -63,12 +64,53 @@ export async function assessAttempt(item, blob, pcm) {
   if (!ref) return { verdict: 'none', source: null, reference: [], attempt: [] };
   const raw = pcm && pcm.samples.length ? pcm : await decode(blob);
   const a = analyse(raw.samples, raw.sampleRate);
-  if (a.hz.length < 8) return { verdict: 'unclear', source: ref.source, reference: [], attempt: [] };
+  const audio = { samples: raw.samples, sampleRate: raw.sampleRate };
+  if (a.hz.length < 8) return { verdict: 'unclear', source: ref.source, reference: [], attempt: [], syllables: [], audio };
   const mine = baseline('learner');
   const useMine = mine.count >= BASELINE_MIN;
   const centre = useMine ? mine.median : a.medianHz;
   addBaseline('learner', a.medianHz);
   const shapeOnly = !(useMine && ref.absolute);
   const result = compareContours(toSemitones(a.hz, centre), ref.st, { shapeOnly });
-  return { ...result, source: ref.source, shapeOnly, medianHz: median(a.hz) };
+  // Per syllable: always against the textbook shape of each tone (her Jyutping if she corrected it).
+  let syllables = [];
+  try {
+    syllables = item.jyutping ? judgeSyllables(a.frames, item.jyutping, { centreHz: centre, absolute: useMine }) : [];
+  } catch (e) {
+    console.warn('Per-syllable check failed', e);
+  }
+  return { ...result, source: ref.source, shapeOnly, medianHz: median(a.hz), syllables, audio };
+}
+
+/** Check one syllable said on its own (the "try just this one" retry). */
+export function assessSyllable(syllable, pcm) {
+  const a = analyse(pcm.samples, pcm.sampleRate);
+  if (a.hz.length < 4) return { ok: null, issue: 'unclear', note: "Couldn't hear enough voice. Try again a little louder." };
+  const mine = baseline('learner');
+  const useMine = mine.count >= BASELINE_MIN;
+  const [r] = judgeSyllables(a.frames, syllable, { centreHz: useMine ? mine.median : a.medianHz, absolute: useMine });
+  return r;
+}
+
+const herSegMemo = new Map();
+
+/**
+ * Where each syllable sits in her recording, for "hear just this part".
+ * Decodes her recording on this phone; returns null if that isn't possible.
+ */
+export async function herSyllables(item) {
+  const path = item.audioCareful || item.audioNatural;
+  if (!path || !item.jyutping) return null;
+  const k = `${path}|${item.jyutping}`;
+  if (!herSegMemo.has(k)) {
+    try {
+      const { samples, sampleRate } = await decode(await audioBlob(path));
+      const a = analyse(samples, sampleRate);
+      herSegMemo.set(k, { audio: { samples, sampleRate }, syllables: judgeSyllables(a.frames, item.jyutping) });
+    } catch (e) {
+      console.warn('Could not split her recording into syllables', e);
+      herSegMemo.set(k, null);
+    }
+  }
+  return herSegMemo.get(k);
 }

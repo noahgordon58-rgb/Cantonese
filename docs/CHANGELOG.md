@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 (16 December 2026)
+
+All seven changes Noah approved on 16 Dec.
+
+- **Tier-up at about 90%.** A skill moves to the next tier once about nine in ten of the tier's phrases are mastered (was 100%). The bar shows progress towards that point. Tiers already passed are stored as complete and can never be taken back, even if content is added later.
+- **Listening gets harder as a phrase matures.** New or early: hear it, pick the English from four. Middle: put her words in order as Cantonese tiles (characters with Jyutping, plus a decoy). Mature: type what she said in Jyutping. Some mixing within each stage. Session finishers and brand-new phrases stay on the easy format.
+- **Focus picker** (Recap, Mix, New, Struggling) on Today and on every topic page, combinable with a skill or a topic. Recap: only phrases already met (stages still move only when due). New: only new phrases, at most 10, each checked again before the session ends, even if time runs out. Struggling: last answer missed or tone "close", or flagged. Daily 15 stays Mix.
+- **Auto-balance:** Mix sessions bring in more new phrases on light review days and fewer on heavy ones (never none). No numbers shown.
+- **Phrase of the day for Valerie** on Today: one practised phrase a day, suited to the time of day, favouring ones with little real-life use. "I said it", then "Did she understand?". Yes counts as a speaking answer; Not quite puts it in Struggling without lowering anything. Her side shows the same phrase so she can listen out for it. **Needs `supabase/schema.sql` run again** (adds the `phrase_of_day` table); until then it works on his phone only.
+- **Gradually-Cantonese interface.** 33 new syllabus items (topic "Words around the app", ids `ui-001` to `ui-033`) plus `t08-007` back the app's labels: skills, tabs, Start, Practise, Continue, Done, the four focus names, every open topic's name, and Sign out. Each label shows English, then Jyutping once its word is learnt (stage 2) for speaking or listening, then characters once learnt for reading. Sign out switches last (stage 4). Press and hold any Cantonese label to see the English. One interface word comes in per session; topic-name words wait until that topic is open. All are marked as questions for Valerie.
+- **Syllable-by-syllable tone feedback.** After speaking, a chip per syllable (✓, ✗ or ?), with plain notes such as "sik6: you went up; it should stay low and flat". Tap a syllable to hear just that part of your attempt (and of hers when her recording can be split), and try that syllable again on its own.
+- **Typing shows exactly what was wrong:** each syllable marked right, wrong tone number, missing tone number, wrong letters or missing, with a note ("hou2: you typed tone 3; it's tone 2, rising"). Also on the new listening-typing format.
+- Syllabus tools moved into the repo (`tools/syllabus/`) so new content is always built, never hand-edited. Syllabus content version 0.2.0. Existing item ids and content unchanged.
+- Tests: 48 unit tests (25 new), 43 browser checks (13 new).
+
 ## 0.2.1 (16 December 2026)
 
 - Noah's notebook (lessons 1 to 14, 309 words and phrases) is merged into his account automatically on first sign-in: 303 new words, 6 linked to course phrases. Skips anything already there and never overwrites a sound-alike. Words start as reviews, 25 a day, and appear on the "Check your sound-alikes" screen.

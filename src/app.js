@@ -9,15 +9,18 @@ import { renderToday, renderTopics, renderTopic, renderWords, renderYou, renderC
 import { renderPractice } from './views/practice.js';
 import { renderNativeHome, renderRecord } from './views/native.js';
 import { installTaps } from './sfx.js';
+import { labeler, installLongPress } from './labelview.js';
 
 installTaps();
+installLongPress();
 
 const root = document.getElementById('app');
 
 function shell(active, tabs) {
   const main = h('main.page', { id: 'main', tabindex: '-1' });
+  const L = labeler();
   const nav = h('nav.tabbar', { 'aria-label': 'Main' },
-    tabs.map((t) => h('a.tab', { href: t.href, 'aria-current': t.id === active ? 'page' : null }, icon(t.icon), h('span', t.label)))
+    tabs.map((t) => h('a.tab', { href: t.href, 'aria-current': t.id === active ? 'page' : null }, icon(t.icon), h('span', t.key ? L(t.key, t.label) : t.label)))
   );
   const banner = statusBanner();
   root.replaceChildren(h('div.shell', banner, main, nav));
@@ -30,10 +33,10 @@ function statusBanner() {
 }
 
 const LEARNER_TABS = [
-  { id: 'today', href: '#/', icon: 'home', label: 'Today' },
-  { id: 'topics', href: '#/topics', icon: 'book', label: 'Topics' },
-  { id: 'words', href: '#/words', icon: 'words', label: 'Words' },
-  { id: 'you', href: '#/you', icon: 'person', label: 'You' },
+  { id: 'today', href: '#/', icon: 'home', label: 'Today', key: 'tab:today' },
+  { id: 'topics', href: '#/topics', icon: 'book', label: 'Topics', key: 'tab:topics' },
+  { id: 'words', href: '#/words', icon: 'words', label: 'Words', key: 'tab:words' },
+  { id: 'you', href: '#/you', icon: 'person', label: 'You', key: 'tab:you' },
 ];
 const NATIVE_TABS = [
   { id: 'record', href: '#/', icon: 'mic', label: 'Record' },

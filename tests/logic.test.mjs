@@ -73,9 +73,10 @@ test('model: her correction overrides the draft', () => {
 
 test('only the first topic is open at the start, next opens after all items introduced', () => {
   const model = buildModel(syllabus);
-  assert.deepEqual(unlockedTopicIds(model, new Set()), ['t01']);
+  // The interface-words topic ('ui') is always open and sits outside the chain.
+  assert.deepEqual(unlockedTopicIds(model, new Set()), ['t01', 'ui']);
   const t01 = model.topics.find((t) => t.id === 't01');
-  assert.deepEqual(unlockedTopicIds(model, new Set(t01.itemIds)), ['t01', 't02']);
+  assert.deepEqual(unlockedTopicIds(model, new Set(t01.itemIds)), ['t01', 't02', 'ui']);
 });
 
 test('recording queue lists topic items, dialogues, tone set and own words', () => {
@@ -126,7 +127,7 @@ test('session: due reviews included, extras flagged, finisher picks strongest', 
 test('tier bar counts syllabus items only and never exceeds 100', () => {
   const model = buildModel(syllabus, [], [{ id: 'w-1', english: 'water' }]);
   const best = new Map();
-  assert.deepEqual(tierBar(model, 'speaking', best), { tier: 'copper', pct: 0, complete: false });
+  assert.deepEqual(tierBar(model, 'speaking', best), { tier: 'copper', pct: 0, raw: 0, complete: false });
   for (const i of model.items) if (i.tier === 'copper') best.set(`${i.id}|speaking`, 5);
   const bar = tierBar(model, 'speaking', best);
   assert.equal(bar.tier, 'bronze');

@@ -113,6 +113,18 @@ export async function fetchLog() {
   return rows;
 }
 
+// ---- Phrase of the day --------------------------------------------------------
+// Shared between the two of them: he writes, both read. Needs the phrase_of_day table from
+// supabase/schema.sql (added in 0.3.0); callers cope with it missing.
+
+export async function fetchPhraseOfDay() {
+  return check(await sb().from('phrase_of_day').select('*').order('day', { ascending: false }).limit(120), 'Loading phrase of the day');
+}
+
+export async function upsertPhraseOfDay(rows) {
+  check(await sb().from('phrase_of_day').upsert(rows, { onConflict: 'learner_id,day' }), 'Saving phrase of the day');
+}
+
 // ---- Audio ------------------------------------------------------------------
 
 const AUDIO_CACHE = 'cz-audio-v1';

@@ -1,8 +1,9 @@
 // Her side: record requested phrases, approve or correct the wording.
 
 import { h, button, jyutping, toast, fill, add } from '../ui.js';
-import { state, openTopicIds, saveNativeRow, nativeRow, syncAll } from '../store.js';
-import { recordingQueue } from '../content.js';
+import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase } from '../store.js';
+import { recordingQueue, INTERFACE_KIND } from '../content.js';
+import { listenControls } from './exercises.js';
 import { uploadAudio, audioBlob } from '../api.js';
 import * as audio from '../audio.js';
 import { recordButton, micErrorText } from './exercises.js';
@@ -32,7 +33,33 @@ function openTopicIdsForNative() {
     });
     if (!finished) break;
   }
-  return out.length ? out : openTopicIds();
+  // The words behind the app's buttons come last, so she can record and check them too.
+  const iface = state.model.topics.filter((t) => t.kind === INTERFACE_KIND).map((t) => t.id);
+  return out.length ? [...out, ...iface] : openTopicIds();
+}
+
+/** The phrase he is trying on her today, so she can listen out for it. */
+function phraseCard() {
+  const row = partnersPhrase();
+  if (!row) return null;
+  const item = state.model.byId.get(row.item_id);
+  if (!item) return null;
+  const name = learnerName();
+  const status = row.understood === true
+    ? `${name} said it and you understood. 👏`
+    : row.understood === false
+      ? `${name} said it, but it didn't land. It's gone into ${name}'s practice list for extra work.`
+      : row.said_at
+        ? `${name} has said it to you today.`
+        : `Listen out for it: ${name} will try it on you today.`;
+  return h('section.card.pod',
+    h('h2.section-title', `${name}'s phrase of the day`),
+    item.hanzi ? h('div.hanzi.pod-hanzi', { lang: 'zh-HK' }, item.hanzi) : null,
+    item.jyutping ? jyutping(item.jyutping) : null,
+    h('p.english', item.english),
+    listenControls(item),
+    h('p.meta', status)
+  );
 }
 
 function entryId(e) {
@@ -58,6 +85,7 @@ export function renderNativeHome(main) {
   const first = todo[0];
   fill(main, 
     h('header.page-head', h('p.eyebrow', `Hello${state.member ? `, ${state.member.display_name}` : ''}`), h('h1', 'Recordings')),
+    phraseCard(),
     h('section.card.hero.hero-bamboo',
       h('p', `${learnerName()} learns from your voice. Say each phrase the way you naturally would at home, then confirm the wording or fix it. Your version always wins.`),
       first ? h('div.actions.actions-start', button(todo.length === q.length ? 'Start recording' : 'Carry on', () => navigate(`#/record/${encodeURIComponent(entryId(first))}`))) : h('p', 'Everything here is recorded and checked. Thank you.')

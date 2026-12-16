@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "content_version": "0.1.0",
-  "generated": "2026-12-14",
+  "content_version": "0.2.0",
+  "generated": "2026-12-16",
   "language": {
     "code": "yue-Hant-HK",
     "variety": "Hong Kong Cantonese",
@@ -1217,6 +1217,58 @@
       "order": 37,
       "item_ids": [
         "t37-001"
+      ]
+    },
+    {
+      "id": "ui",
+      "tier": "copper",
+      "title": "Words around the app",
+      "status": "interface",
+      "can_do": [
+        "Read the app's own buttons and headings in Cantonese, one word at a time"
+      ],
+      "scenario": "The app's labels switch to Cantonese as you learn each word.",
+      "culture_notes": [],
+      "seasonal": null,
+      "dialogues": [],
+      "tone_pairs": [],
+      "notes": [],
+      "kind": "interface",
+      "order": 38,
+      "item_ids": [
+        "ui-001",
+        "ui-002",
+        "ui-003",
+        "ui-004",
+        "ui-005",
+        "ui-006",
+        "ui-007",
+        "ui-008",
+        "ui-009",
+        "ui-010",
+        "ui-011",
+        "ui-012",
+        "ui-013",
+        "ui-014",
+        "ui-015",
+        "ui-016",
+        "ui-017",
+        "ui-018",
+        "ui-019",
+        "ui-020",
+        "ui-021",
+        "ui-022",
+        "ui-023",
+        "ui-024",
+        "ui-025",
+        "ui-026",
+        "ui-027",
+        "ui-028",
+        "ui-029",
+        "ui-030",
+        "ui-031",
+        "ui-032",
+        "ui-033"
       ]
     }
   ],
@@ -6251,7 +6303,8 @@
         "speaking",
         "reading",
         "typing"
-      ]
+      ],
+      "ui_label": "topic:t08"
     },
     {
       "id": "t08-008",
@@ -11654,6 +11707,1260 @@
         "reading",
         "typing"
       ]
+    },
+    {
+      "id": "ui-001",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 1,
+      "type": "word",
+      "hanzi": "聽",
+      "jyutping": "teng1",
+      "jyutping_casual": null,
+      "english": "Listen / listening",
+      "literal": null,
+      "usage_note": "Everyday verb for 'listen' and 'hear'.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "skill:listening"
+    },
+    {
+      "id": "ui-002",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 2,
+      "type": "word",
+      "hanzi": "講",
+      "jyutping": "gong2",
+      "jyutping_casual": null,
+      "english": "Speak / speaking",
+      "literal": null,
+      "usage_note": "Everyday verb for 'say' and 'speak'.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "skill:speaking"
+    },
+    {
+      "id": "ui-003",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 3,
+      "type": "word",
+      "hanzi": "睇",
+      "jyutping": "tai2",
+      "jyutping_casual": null,
+      "english": "Look / read",
+      "literal": null,
+      "usage_note": "Colloquial 'look at', also used for reading (睇書 read a book).",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "skill:reading"
+    },
+    {
+      "id": "ui-004",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 4,
+      "type": "word",
+      "hanzi": "打字",
+      "jyutping": "daa2 zi6",
+      "jyutping_casual": null,
+      "english": "Type / typing",
+      "literal": "hit characters",
+      "usage_note": "Literally 'hit characters'.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "skill:typing"
+    },
+    {
+      "id": "ui-005",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 5,
+      "type": "word",
+      "hanzi": "寫",
+      "jyutping": "se2",
+      "jyutping_casual": null,
+      "english": "Write / writing",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "skill:writing"
+    },
+    {
+      "id": "ui-006",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 6,
+      "type": "word",
+      "hanzi": "今日",
+      "jyutping": "gam1 jat6",
+      "jyutping_casual": null,
+      "english": "Today",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "tab:today"
+    },
+    {
+      "id": "ui-007",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 7,
+      "type": "word",
+      "hanzi": "話題",
+      "jyutping": "waa6 tai4",
+      "jyutping_casual": null,
+      "english": "Topics",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "tab:topics"
+    },
+    {
+      "id": "ui-008",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 8,
+      "type": "word",
+      "hanzi": "生字",
+      "jyutping": "saang1 zi6",
+      "jyutping_casual": null,
+      "english": "New words / vocabulary",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: do you say saang1 zi6 or sang1 zi6? And is it right for 'Words'?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "tab:words"
+    },
+    {
+      "id": "ui-009",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 9,
+      "type": "word",
+      "hanzi": "你",
+      "jyutping": "nei5",
+      "jyutping_casual": "lei5",
+      "english": "You",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "tab:you"
+    },
+    {
+      "id": "ui-010",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 10,
+      "type": "word",
+      "hanzi": "練習",
+      "jyutping": "lin6 zaap6",
+      "jyutping_casual": null,
+      "english": "Practise",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "action:practise"
+    },
+    {
+      "id": "ui-011",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 11,
+      "type": "word",
+      "hanzi": "開始",
+      "jyutping": "hoi1 ci2",
+      "jyutping_casual": null,
+      "english": "Start",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "action:start"
+    },
+    {
+      "id": "ui-012",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 12,
+      "type": "word",
+      "hanzi": "繼續",
+      "jyutping": "gai3 zuk6",
+      "jyutping_casual": null,
+      "english": "Continue",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "action:continue"
+    },
+    {
+      "id": "ui-013",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 13,
+      "type": "word",
+      "hanzi": "搞掂",
+      "jyutping": "gaau2 dim6",
+      "jyutping_casual": null,
+      "english": "Done / sorted",
+      "literal": null,
+      "usage_note": "Colloquial: 'all sorted'.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "action:done"
+    },
+    {
+      "id": "ui-014",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 14,
+      "type": "word",
+      "hanzi": "溫習",
+      "jyutping": "wan1 zaap6",
+      "jyutping_casual": null,
+      "english": "Revise / recap",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "focus:recap"
+    },
+    {
+      "id": "ui-015",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 15,
+      "type": "word",
+      "hanzi": "撈埋",
+      "jyutping": "lou1 maai4",
+      "jyutping_casual": null,
+      "english": "Mixed together",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is 撈埋 lou1 maai4 natural for 'a mix', and is it lou1 or lou4? Suggest another if not.",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "focus:mix"
+    },
+    {
+      "id": "ui-016",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 16,
+      "type": "word",
+      "hanzi": "新嘢",
+      "jyutping": "san1 je5",
+      "jyutping_casual": null,
+      "english": "New things",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "focus:new"
+    },
+    {
+      "id": "ui-017",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 17,
+      "type": "word",
+      "hanzi": "唔熟",
+      "jyutping": "m4 suk6",
+      "jyutping_casual": null,
+      "english": "Not familiar yet",
+      "literal": null,
+      "usage_note": "For things you haven't got the hang of.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "focus:struggling"
+    },
+    {
+      "id": "ui-018",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 18,
+      "type": "word",
+      "hanzi": "打招呼",
+      "jyutping": "daa2 ziu1 fu1",
+      "jyutping_casual": null,
+      "english": "Greetings",
+      "literal": null,
+      "usage_note": "Literally 'to greet someone'.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t01"
+    },
+    {
+      "id": "ui-019",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 19,
+      "type": "word",
+      "hanzi": "傾偈",
+      "jyutping": "king1 gai2",
+      "jyutping_casual": null,
+      "english": "Chatting",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t02"
+    },
+    {
+      "id": "ui-020",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 20,
+      "type": "word",
+      "hanzi": "自我介紹",
+      "jyutping": "zi6 ngo5 gaai3 siu6",
+      "jyutping_casual": null,
+      "english": "Introducing yourself",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t03"
+    },
+    {
+      "id": "ui-021",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 21,
+      "type": "word",
+      "hanzi": "食飯",
+      "jyutping": "sik6 faan6",
+      "jyutping_casual": null,
+      "english": "Having a meal",
+      "literal": null,
+      "usage_note": "Literally 'eat rice'; means eating a meal.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t04"
+    },
+    {
+      "id": "ui-022",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 22,
+      "type": "word",
+      "hanzi": "鍾意",
+      "jyutping": "zung1 ji3",
+      "jyutping_casual": null,
+      "english": "Like",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t05"
+    },
+    {
+      "id": "ui-023",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 23,
+      "type": "word",
+      "hanzi": "數字同錢",
+      "jyutping": "sou3 zi6 tung4 cin2",
+      "jyutping_casual": null,
+      "english": "Numbers and money",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t06"
+    },
+    {
+      "id": "ui-024",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 24,
+      "type": "word",
+      "hanzi": "心情",
+      "jyutping": "sam1 cing4",
+      "jyutping_casual": null,
+      "english": "Mood / how you feel",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t07"
+    },
+    {
+      "id": "ui-025",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 25,
+      "type": "word",
+      "hanzi": "喺屋企",
+      "jyutping": "hai2 uk1 kei2",
+      "jyutping_casual": null,
+      "english": "At home",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t09"
+    },
+    {
+      "id": "ui-026",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 26,
+      "type": "word",
+      "hanzi": "約人",
+      "jyutping": "joek3 jan4",
+      "jyutping_casual": null,
+      "english": "Making plans with people",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t10"
+    },
+    {
+      "id": "ui-027",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 27,
+      "type": "word",
+      "hanzi": "出街食飯",
+      "jyutping": "ceot1 gaai1 sik6 faan6",
+      "jyutping_casual": null,
+      "english": "Eating out",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t11"
+    },
+    {
+      "id": "ui-028",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 28,
+      "type": "word",
+      "hanzi": "搭車",
+      "jyutping": "daap3 ce1",
+      "jyutping_casual": null,
+      "english": "Taking transport",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t12"
+    },
+    {
+      "id": "ui-029",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 29,
+      "type": "word",
+      "hanzi": "買嘢",
+      "jyutping": "maai5 je5",
+      "jyutping_casual": null,
+      "english": "Shopping",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t13"
+    },
+    {
+      "id": "ui-030",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 30,
+      "type": "word",
+      "hanzi": "語氣助詞",
+      "jyutping": "jyu5 hei3 zo6 ci4",
+      "jyutping_casual": null,
+      "english": "Sentence particles",
+      "literal": null,
+      "usage_note": "The grammar term; she may just call them 'the sounds at the end'.",
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t14"
+    },
+    {
+      "id": "ui-031",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 31,
+      "type": "word",
+      "hanzi": "天氣",
+      "jyutping": "tin1 hei3",
+      "jyutping_casual": null,
+      "english": "Weather",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t15"
+    },
+    {
+      "id": "ui-032",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 32,
+      "type": "word",
+      "hanzi": "打電話",
+      "jyutping": "daa2 din6 waa2",
+      "jyutping_casual": null,
+      "english": "Phone calls",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "topic:t16"
+    },
+    {
+      "id": "ui-033",
+      "topic_id": "ui",
+      "tier": "copper",
+      "order_in_topic": 33,
+      "type": "word",
+      "hanzi": "登出",
+      "jyutping": "dang1 ceot1",
+      "jyutping_casual": null,
+      "english": "Sign out",
+      "literal": null,
+      "usage_note": null,
+      "phrase_of_day_candidate": false,
+      "content_status": "draft_needs_native_check",
+      "check_with_her": "Interface word: is this the natural word you'd use for this button or heading?",
+      "native": {
+        "approved": false,
+        "hanzi_override": null,
+        "jyutping_override": null,
+        "english_override": null,
+        "note": null
+      },
+      "audio": {
+        "natural": null,
+        "careful": null,
+        "recorded_by": null
+      },
+      "learner": {
+        "soundalike": null
+      },
+      "skills": [
+        "listening",
+        "speaking",
+        "reading",
+        "typing"
+      ],
+      "ui_label": "action:signout"
     }
   ]
 }

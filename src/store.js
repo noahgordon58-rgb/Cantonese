@@ -10,7 +10,8 @@
 import * as api from './api.js';
 import { buildModel, unlockedTopicIds, OWN_TOPIC_ID } from './content.js';
 import { applyResult, SKILLS } from './srs.js';
-import { tierBar, holdHighWater, itemsBar } from './progress.js';
+import { pickPhraseOfDay, dayKey } from './pod.js';
+import { tierBar, holdHighWater, itemsBar, TIER_ORDER } from './progress.js';
 
 const NS = 'cz:v1';
 const listeners = new Set();
@@ -26,6 +27,7 @@ export const state = {
   progress: new Map(), // `${id}|${skill}` -> { state, best, updatedAt }
   notes: new Map(), // itemId -> soundalike
   bars: {}, // skill -> high-water percentage shown
+  pod: [], // phrase of the day rows, newest first: { learner_id, day, item_id, said_at, understood, updated_at }
   lastSync: null,
   syncError: null,
   online: navigator.onLine,
@@ -75,6 +77,7 @@ export async function startUser(session) {
   state.progress = new Map(Object.entries(cachedProgress));
   state.notes = new Map(Object.entries(load('notes', {})));
   state.bars = load('bars', {});
+  state.pod = load('pod', []);
   rebuildModel();
   emit();
   await syncAll();
@@ -85,6 +88,7 @@ export function stopUser() {
   state.member = null;
   state.progress = new Map();
   state.notes = new Map();
+  state.pod = [];
   emit();
 }
 
@@ -111,6 +115,7 @@ async function doSync() {
     const [members, nativeRows, ownRows] = await Promise.all([api.fetchMembers(), api.fetchNative(), api.fetchOwnItems()]);
     state.members = members;
     state.member = members.find((m) => m.user_id === state.user.id) || null;
+    await syncPhraseOfDay();
     state.nativeRows = nativeRows;
     state.ownRows = ownRows;
     save('cache:members', members);
@@ -169,13 +174,16 @@ function saveNotesLocal() {
 }
 
 function outbox() {
-  return load('outbox', { progress: {}, log: [], notes: {} });
+  const box = load('outbox', { progress: {}, log: [], notes: {} });
+  box.pod = box.pod || {};
+  return box;
 }
 
 async function flushOutbox() {
   const box = outbox();
   const progressRows = Object.values(box.progress);
   const notes = Object.entries(box.notes).map(([item_id, v]) => ({ user_id: state.user.id, item_id, soundalike: v.soundalike, updated_at: v.updatedAt }));
+  await flushPhraseOfDay(box);
   if (!progressRows.length && !box.log.length && !notes.length) return;
   if (progressRows.length) await api.upsertProgress(progressRows);
   if (box.log.length) await api.insertLog(box.log);
@@ -195,6 +203,103 @@ async function flushOutbox() {
 export function pendingCount() {
   const b = outbox();
   return Object.keys(b.progress).length + b.log.length + Object.keys(b.notes).length;
+}
+
+// ---- Phrase of the day ----------------------------------------------------------
+// Never blocks the rest of sync: if the table isn't set up yet, it simply stays on this phone.
+
+async function flushPhraseOfDay(box) {
+  const rows = Object.values(box.pod || {});
+  if (!rows.length) return;
+  try {
+    await api.upsertPhraseOfDay(rows);
+    const now = outbox();
+    for (const r of rows) if (now.pod[r.day] && now.pod[r.day].updated_at === r.updated_at) delete now.pod[r.day];
+    save('outbox', now);
+    state.podShared = true;
+  } catch (e) {
+    state.podShared = false;
+    console.warn('Phrase of the day not shared yet (is the phrase_of_day table set up?)', e);
+  }
+}
+
+async function syncPhraseOfDay() {
+  try {
+    const rows = await api.fetchPhraseOfDay();
+    const byDay = new Map(state.pod.map((r) => [r.day, r]));
+    for (const r of rows) {
+      const mine = byDay.get(r.day);
+      if (!mine || Date.parse(r.updated_at) > Date.parse(mine.updated_at || 0)) byDay.set(r.day, r);
+    }
+    state.pod = [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 120);
+    save('pod', state.pod);
+    state.podShared = true;
+  } catch (e) {
+    state.podShared = false;
+    console.warn('Phrase of the day not available from the server', e);
+  }
+}
+
+function savePod(row) {
+  row.updated_at = new Date().toISOString();
+  state.pod = [row, ...state.pod.filter((r) => r.day !== row.day)].slice(0, 120);
+  save('pod', state.pod);
+  const box = outbox();
+  box.pod[row.day] = row;
+  save('outbox', box);
+  scheduleFlush();
+}
+
+/** Today's phrase for the learner: picked once a day, then fixed so she sees the same one. */
+export function phraseOfDay() {
+  const day = dayKey();
+  const existing = state.pod.find((r) => r.day === day && (!state.user || r.learner_id === state.user.id));
+  if (existing && state.model.byId.has(existing.item_id)) return existing;
+  const id = pickPhraseOfDay(state.model, bestMap(), stateMap(), state.pod, { hour: new Date().getHours(), day });
+  if (!id) return null;
+  const row = { learner_id: state.user.id, day, item_id: id, said_at: null, understood: null };
+  savePod(row);
+  return row;
+}
+
+/** The learner's latest phrase, for her side (today's, or yesterday's if today's isn't picked yet). */
+export function partnersPhrase() {
+  const today = dayKey();
+  const yesterday = dayKey(new Date(Date.now() - 86400000));
+  return state.pod.find((r) => r.day === today) || state.pod.find((r) => r.day === yesterday) || null;
+}
+
+export function podSaid() {
+  const row = phraseOfDay();
+  if (!row) return;
+  savePod({ ...row, said_at: new Date().toISOString() });
+}
+
+/** Did she understand? Yes counts as a real-life speaking answer; no sends it to Struggling. */
+export function podUnderstood(yes) {
+  const row = phraseOfDay();
+  if (!row) return;
+  savePod({ ...row, said_at: row.said_at || new Date().toISOString(), understood: yes });
+  if (yes) recordAnswer(row.item_id, 'speaking', 'good', { source: 'phrase-of-the-day' });
+  else flagStruggling(row.item_id, 'speaking', 'phrase-of-the-day');
+}
+
+/** Mark an item as struggling without moving its stage (e.g. she didn't understand it). */
+export function flagStruggling(itemId, skill, why) {
+  const k = `${itemId}|${skill}`;
+  const prev = state.progress.get(k);
+  const now = Date.now();
+  const st = prev && prev.state ? { ...prev.state } : { stage: 0, due: now, reps: 0, lapses: 0, last: null, introduced: true };
+  st.flagged = now;
+  const entry = { state: st, best: (prev && prev.best) || 0, updatedAt: now };
+  state.progress.set(k, entry);
+  saveProgressLocal();
+  const box = outbox();
+  const iso = new Date(now).toISOString();
+  box.progress[k] = { user_id: state.user.id, item_id: itemId, skill, best_stage: entry.best, state: st, updated_at: iso };
+  box.log.push({ id: `${state.user.id.slice(0, 8)}-${now}-${Math.random().toString(36).slice(2, 8)}`, user_id: state.user.id, item_id: itemId, skill, result: 'flag', tone_score: null, detail: { why }, at: iso });
+  save('outbox', box);
+  scheduleFlush();
 }
 
 let flushTimer = null;
@@ -299,7 +404,7 @@ export function skillBars() {
   const best = bestMap();
   const out = {};
   for (const skill of SKILLS) {
-    const bar = tierBar(state.model, skill, best);
+    const bar = tierBar(state.model, skill, best, state.bars[skill] || {});
     const k = `${bar.tier}`;
     const stored = state.bars[skill] && state.bars[skill][k];
     out[skill] = { ...bar, pct: holdHighWater(stored, bar.pct) };
@@ -314,14 +419,18 @@ function updateBars() {
   let changed = false;
   for (const [skill, bar] of Object.entries(bars)) {
     state.bars[skill] = state.bars[skill] || {};
-    if ((state.bars[skill][bar.tier] || 0) < bar.pct) {
-      state.bars[skill][bar.tier] = bar.pct;
+    // Tiers already passed are stored as complete, so they can never be taken away.
+    const passed = bar.complete ? TIER_ORDER : TIER_ORDER.slice(0, TIER_ORDER.indexOf(bar.tier));
+    const marks = [...passed.map((t) => [t, 100]), [bar.tier, bar.pct]];
+    for (const [tier, pct] of marks) {
+      if ((state.bars[skill][tier] || 0) >= pct) continue;
+      state.bars[skill][tier] = pct;
       changed = true;
-      box.progress[`_bar:${bar.tier}|${skill}`] = {
+      box.progress[`_bar:${tier}|${skill}`] = {
         user_id: state.user.id,
-        item_id: `_bar:${bar.tier}`,
+        item_id: `_bar:${tier}`,
         skill,
-        best_stage: Math.floor(bar.pct * 100),
+        best_stage: Math.floor(pct * 100),
         state: {},
         updated_at: new Date().toISOString(),
       };
@@ -360,6 +469,7 @@ export async function exportAll() {
     notes: Object.fromEntries(state.notes),
     own_words: state.ownRows,
     bars: state.bars,
+    phrase_of_day: state.pod,
     history: log,
   };
 }

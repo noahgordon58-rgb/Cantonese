@@ -6,8 +6,10 @@ import * as audio from '../audio.js';
 import * as sfx from '../sfx.js';
 import { audioBlob } from '../api.js';
 import { state, setSoundalike } from '../store.js';
-import { assessAttempt } from '../speech.js';
-import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
+import { assessAttempt, assessSyllable, herSyllables } from '../speech.js';
+import { checkTyped, diffTyped, parseJyutping, TONE_NAMES } from '../tones.js';
+import { tileBank, checkTiles } from '../formats.js';
+import { labeler } from '../labelview.js';
 
 // ---- Shared pieces -------------------------------------------------------------
 
@@ -85,8 +87,21 @@ export function intro(el, item, done) {
 }
 
 // ---- Listening ------------------------------------------------------------------
+// Three formats, harder as the phrase matures (see formats.js): pick the English,
+// arrange her words as Cantonese tiles, or type what she said in Jyutping.
 
-export function listening(el, item, done, { distractors }) {
+export function listening(el, item, done, { distractors, format = 'choice' }) {
+  if (format === 'tiles') return listeningTiles(el, item, done, distractors);
+  if (format === 'type') return listeningType(el, item, done);
+  return listeningChoice(el, item, done, distractors);
+}
+
+function continueButton(onclick) {
+  const L = labeler();
+  return button(L('action:continue', 'Continue'), onclick);
+}
+
+function listeningChoice(el, item, done, distractors) {
   const options = shuffle([item, ...distractors.slice(0, 3)]);
   let answered = false;
   const list = h('div.options');
@@ -102,7 +117,7 @@ export function listening(el, item, done, { distractors }) {
           e.currentTarget.classList.add(right ? 'right' : 'wrong');
           list.querySelectorAll('.option').forEach((b, n) => options[n].id === item.id && b.classList.add('right'));
           reveal.hidden = false;
-          add(next, button('Continue', () => done(right ? 'good' : 'again')));
+          add(next, continueButton(() => done(right ? 'good' : 'again', { format: 'choice' })));
           next.querySelector('button').focus();
         },
       }, opt.english)
@@ -111,6 +126,105 @@ export function listening(el, item, done, { distractors }) {
   const reveal = h('div.reveal', { hidden: true }, itemFace(item, { showEnglish: false }), soundalikeLine(item));
   const next = h('div.actions');
   add(el, h('p.eyebrow', 'Listen'), h('p.prompt', 'What did she say?'), listenControls(item, { autoplay: true }), list, reveal, next);
+}
+
+function tileEl(t, onclick) {
+  return h('button.tile', { type: 'button', onclick }, h('span.tile-hanzi', { lang: 'zh-HK' }, t.hanzi), h('span.tile-jp', t.jp));
+}
+
+function listeningTiles(el, item, done, distractors) {
+  const { answer, bank } = tileBank(item, distractors);
+  const chosen = []; // slots from the bank, in order
+  const line = h('div.tile-line', { 'aria-label': 'Your answer' });
+  const pool = h('div.tile-bank', { 'aria-label': 'Her words' });
+  const checkBtn = button('Check', () => check(), { disabled: true });
+  const out = h('div.result');
+  let checked = false;
+  const draw = () => {
+    line.replaceChildren(...(chosen.length ? chosen.map((slot, n) => tileEl(bank[slot], () => {
+      if (checked) return;
+      chosen.splice(n, 1);
+      draw();
+    })) : [h('span.tile-hint', 'Tap her words in the order she said them')]));
+    pool.replaceChildren(...bank.map((t) => {
+      const b = tileEl(t, () => {
+        if (checked || chosen.includes(t.slot)) return;
+        chosen.push(t.slot);
+        draw();
+      });
+      if (chosen.includes(t.slot)) b.classList.add('used');
+      return b;
+    }));
+    checkBtn.disabled = chosen.length !== answer.length;
+  };
+  const check = () => {
+    checked = true;
+    const { marks, right } = checkTiles(chosen.map((slot) => bank[slot].key), answer.map((t) => t.key));
+    line.querySelectorAll('.tile').forEach((b, n) => b.classList.add(marks[n] ? 'right' : 'wrong'));
+    pool.hidden = true;
+    checkBtn.remove();
+    if (right) sfx.good();
+    add(out,
+      h('p.verdict', right ? 'Right order.' : 'Not quite. Here is what she said:'),
+      right ? null : h('div.tile-line.tile-answer', answer.map((t) => tileEl(t, null))),
+      h('p.english', item.english),
+      soundalikeLine(item),
+      listenControls(item),
+      h('div.actions', continueButton(() => done(right ? 'good' : 'again', { format: 'tiles', order: chosen.map((slot) => bank[slot].jp).join(' ') })))
+    );
+  };
+  draw();
+  add(el, h('p.eyebrow', 'Listen'), h('p.prompt', 'Put her words in order'), listenControls(item, { autoplay: true }), line, pool, h('div.actions', checkBtn), out);
+}
+
+function listeningType(el, item, done) {
+  const input = jpInput();
+  const out = h('div.result');
+  const checkBtn = button('Check', null, { type: 'submit' });
+  const form = h('form', {
+    onsubmit: (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return;
+      input.disabled = true;
+      checkBtn.remove();
+      const verdict = checkTyped(input.value, [item.jyutping, item.jyutpingCasual]);
+      const result = verdict === 'exact' ? 'good' : verdict === 'tones' ? 'close' : 'again';
+      if (result === 'good') sfx.good();
+      else if (result === 'close') sfx.close();
+      add(out,
+        h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'You caught the sounds; check the tone numbers.' : 'Not quite.'),
+        verdict === 'exact' ? null : typedDiffView(input.value, item),
+        itemFace(item),
+        listenControls(item),
+        h('div.actions', continueButton(() => done(result, { format: 'type', typed: input.value, verdict })))
+      );
+    },
+  }, h('label.field', h('span.field-label', 'Type what she said, in Jyutping'), input), h('div.actions', checkBtn));
+  add(el, h('p.eyebrow', 'Listen'), h('p.prompt', 'What did she say?'), listenControls(item, { autoplay: true }), form, out);
+}
+
+function jpInput() {
+  return h('input.input.input-jp', {
+    type: 'text', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false',
+    placeholder: 'e.g. nei5 hou2', 'aria-label': 'Jyutping with tone numbers',
+  });
+}
+
+/** Exactly which syllable or tone number was wrong in a typed answer. */
+export function typedDiffView(typed, item) {
+  const d = diffTyped(typed, [item.jyutping, item.jyutpingCasual]);
+  if (!d.rows.length) return null;
+  const notes = [];
+  const chips = d.rows.map((r) => {
+    const cls = { ok: 'ok', tone: 'tone', notone: 'tone', sound: 'bad', missing: 'bad' }[r.status];
+    if (r.status === 'tone') notes.push(`${r.expected}: you typed tone ${r.typedTone}; it's tone ${r.expectedTone} (${TONE_NAMES[r.expectedTone]}).`);
+    if (r.status === 'notone') notes.push(`${r.expected}: add the tone number, ${r.expectedTone} (${TONE_NAMES[r.expectedTone]}).`);
+    if (r.status === 'sound') notes.push(`${r.expected}: you typed “${r.typed}”.`);
+    if (r.status === 'missing') notes.push(`${r.expected}: missing.`);
+    return h(`span.diff-syl.diff-${cls}`, { title: r.status }, h('span.diff-exp', r.expected), r.status === 'ok' ? null : h('span.diff-typed', r.typed || '—'));
+  });
+  if (d.extra.length) notes.push(`Not in the answer: ${d.extra.join(' ')}.`);
+  return h('div.typed-diff', h('div.diff-row', { 'aria-hidden': 'true' }, chips), notes.length ? h('ul.diff-notes', notes.slice(0, 4).map((n) => h('li', n))) : null);
 }
 
 // ---- Speaking -------------------------------------------------------------------
@@ -169,6 +283,7 @@ export function speaking(el, item, done) {
       add(result, pitchChart(a.reference, a.attempt, { referenceLabel: a.source === 'her' ? 'Hers' : 'Textbook tones' }));
     }
     add(result, h('p.verdict', verdictText(a, item)));
+    if (a && a.syllables && a.syllables.length) add(result, syllableFeedback(item, a));
     if (a && a.verdict === 'perfect') sfx.good();
     else if (a && a.verdict === 'close') sfx.close();
     const plays = h('div.listen-row');
@@ -220,6 +335,78 @@ function toneTip(item) {
   const syls = parseJyutping(item.jyutping);
   const first = syls.find((s) => s.tone);
   return first ? `“${first.text}” is ${TONE_NAMES[first.tone]}.` : '';
+}
+
+/**
+ * One chip per syllable (✓, ✗ or ?). Tap a chip: its note, play just that part of your
+ * attempt (and of hers, when her recording can be split), and try that syllable again alone.
+ */
+function syllableFeedback(item, a) {
+  const panel = h('div.syl-panel', { hidden: true });
+  const chips = a.syllables.map((s, n) =>
+    h(`button.syl-chip.${s.ok === true ? 'ok' : s.ok === false ? 'bad' : 'unk'}`, {
+      type: 'button',
+      'aria-label': `${s.text}: ${s.ok === true ? 'right' : s.ok === false ? 'check this one' : 'not marked'}`,
+      onclick: (e) => {
+        chipRow.querySelectorAll('.syl-chip').forEach((c) => c.classList.remove('selected'));
+        e.currentTarget.classList.add('selected');
+        openPanel(n);
+      },
+    }, h('span.syl-mark', { 'aria-hidden': 'true' }, s.ok === true ? '✓' : s.ok === false ? '✗' : '?'), h('span', s.text))
+  );
+  const chipRow = h('div.syl-row', chips);
+  const wrong = a.syllables.filter((s) => s.ok === false);
+  const summary = wrong.length
+    ? h('ul.syl-notes', wrong.slice(0, 3).map((s) => h('li', s.note)))
+    : a.syllables.some((s) => s.ok === true)
+      ? h('p.meta', 'Each syllable has the right shape for its tone.')
+      : null;
+
+  function openPanel(n) {
+    const s = a.syllables[n];
+    panel.hidden = false;
+    const retryOut = h('p.meta');
+    const playMine = s.t0 != null && a.audio
+      ? button('Yours', () => audio.playPart(a.audio, s.t0, s.t1), { kind: 'ghost', iconName: 'play' })
+      : null;
+    const playHers = (item.audioNatural || item.audioCareful)
+      ? button('Hers', async () => {
+          const hers = await herSyllables(item);
+          const hs = hers && hers.syllables[n];
+          if (hs && hs.t0 != null) return audio.playPart(hers.audio, hs.t0, hs.t1);
+          toast("Couldn't find that syllable in her recording, so here is all of it.");
+          try {
+            await audio.play(await audioBlob(item.audioCareful || item.audioNatural));
+          } catch {
+            /* toast already shown elsewhere */
+          }
+        }, { kind: 'ghost', iconName: 'play' })
+      : null;
+    panel.replaceChildren(
+      h('p', h('strong', s.text), ` · tone ${s.tone}, ${TONE_NAMES[s.tone]}`),
+      h('p.syl-note', s.note),
+      h('div.listen-row', playMine, playHers),
+      h('p.prompt-small', 'Try just this one'),
+      recordButton({
+        maxSeconds: 4,
+        label: `Say “${s.text}”`,
+        onBlob: async (blob, pcm) => {
+          const r = pcm ? assessSyllable(s.text, pcm) : null;
+          if (!r) return (retryOut.textContent = "Couldn't check that one.");
+          retryOut.textContent = r.ok === true ? `✓ That's it: ${TONE_NAMES[s.tone]}.` : r.note.replace(/^[^:]+:\s*/, '');
+          if (r.ok === true) sfx.good();
+        },
+      }),
+      retryOut
+    );
+  }
+  return h('div.syl-feedback',
+    h('p.prompt-small', 'Syllable by syllable'),
+    chipRow,
+    summary,
+    panel,
+    h('p.syl-caveat', 'Checked against the textbook shape of each tone. The split between syllables is an estimate, and sentence particles are not marked.')
+  );
 }
 
 export function micErrorText(e) {
@@ -280,10 +467,7 @@ export function recordButton({ onBlob, onError, maxSeconds = 12, label = 'Tap an
 // ---- Typing ---------------------------------------------------------------------
 
 export function typing(el, item, done) {
-  const input = h('input.input.input-jp', {
-    type: 'text', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false',
-    placeholder: 'e.g. nei5 hou2', 'aria-label': 'Jyutping with tone numbers',
-  });
+  const input = jpInput();
   const out = h('div.result');
   const form = h('form', {
     onsubmit: (e) => {
@@ -297,9 +481,10 @@ export function typing(el, item, done) {
       else if (result === 'close') sfx.close();
       add(out, 
         h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'Sounds right; check the tone numbers.' : 'Not quite. Here it is:'),
+        verdict === 'exact' ? null : typedDiffView(input.value, item),
         itemFace(item, { showEnglish: false }),
         listenControls(item, { autoplay: true, autoplayDelay: result === 'again' ? 250 : 900 }),
-        h('div.actions', button('Continue', () => done(result, { typed: input.value, verdict })))
+        h('div.actions', continueButton(() => done(result, { typed: input.value, verdict })))
       );
     },
   }, h('label.field', h('span.field-label', 'Type it in Jyutping'), input));

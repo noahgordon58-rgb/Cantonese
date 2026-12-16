@@ -4,21 +4,30 @@ import { mastery, SKILLS } from './srs.js';
 
 export const TIER_ORDER = ['copper', 'bronze', 'silver', 'gold', 'platinum'];
 
+// A tier is complete once about 90% of its phrases are mastered in that skill (Noah, 16 Dec).
+// The bar shows progress towards that point, so it reads full at the moment of tier-up.
+export const TIER_UP_AT = 0.9;
+
 /**
- * Tier bar for one skill. Counts syllabus items only, so adding your own words or
- * her recordings never changes the size of a tier.
+ * Tier bar for one skill. Counts syllabus items only (not your own words, not the interface
+ * words), so adding words or recordings never changes the size of a tier.
  * best: Map key `${itemId}|${skill}` -> best stage.
- * Returns { tier, pct (0..100), complete: boolean }.
+ * held: { [tier]: highest % ever shown } for this skill. A tier once shown complete stays complete,
+ *       even if content added later would lower its share: tiers never go backwards.
+ * Returns { tier, pct (0..100, towards tier-up), raw (share mastered, 0..100), complete }.
  */
-export function tierBar(model, skill, best) {
+export function tierBar(model, skill, best, held = {}) {
+  let last = null;
   for (const tier of TIER_ORDER) {
-    const items = model.items.filter((i) => !i.own && !i.retired && i.tier === tier);
+    const items = model.items.filter((i) => !i.own && !i.iface && !i.retired && i.tier === tier);
     if (!items.length) continue;
+    last = tier;
     const sum = items.reduce((s, i) => s + mastery(best.get(`${i.id}|${skill}`)), 0);
-    const pct = (sum / items.length) * 100;
-    if (pct < 100) return { tier, pct, complete: false };
+    const raw = (sum / items.length) * 100;
+    const pct = Math.min(100, raw / TIER_UP_AT);
+    if (pct < 100 && !((held[tier] || 0) >= 100)) return { tier, pct, raw, complete: false };
   }
-  return { tier: 'platinum', pct: 100, complete: true };
+  return { tier: last || 'platinum', pct: 100, raw: 100, complete: true };
 }
 
 /** Progress across all skills for a set of items (used for topic and "your words" bars). */
@@ -58,7 +67,11 @@ export function canNowLines(model, before, after, topicIds) {
   if (firsts.reading.length) lines.push(`You can now read ${list(firsts.reading.slice(0, 2))}.`);
   if (firsts.writing.length) lines.push(`You can now write ${list(firsts.writing.slice(0, 2))} from memory.`);
   if (!lines.length) {
-    const topic = model.topics.find((t) => t.id === topicIds[topicIds.length - 1]);
+    const chain = topicIds.filter((id) => {
+      const t = model.topics.find((x) => x.id === id);
+      return t && t.kind !== 'interface';
+    });
+    const topic = model.topics.find((t) => t.id === chain[chain.length - 1]);
     const goal = topic && topic.canDo[0];
     lines.push(goal ? `Every review today makes this stick. You're working towards: ${lowerFirst(goal)}.` : 'Every review today makes this stick.');
   }

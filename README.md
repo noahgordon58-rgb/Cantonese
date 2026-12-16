@@ -20,6 +20,8 @@ You need two free accounts: **GitHub** (hosts the app) and **Supabase** (sign-in
 1. Sign up at https://supabase.com and create a new project. Any name; choose the London region (or the closest to you). Save the database password somewhere safe; the app doesn't need it.
 2. When the project is ready, open **SQL Editor > New query**.
 3. Paste the whole of `supabase/schema.sql`. Near the bottom, replace `LEARNER_EMAIL_HERE`, `NATIVE_EMAIL_HERE` and `HER_NAME_HERE` with the two email addresses you'll sign in with and her name. Press **Run**. It should say "Success. No rows returned".
+
+   **Updating from an earlier version?** Run the whole file again (with your emails filled in): it only adds what is missing and keeps all data. Version 0.3.0 needs this for the phrase of the day to reach her side.
 4. Open **Authentication > Users > Add user > Create new user**. Create both accounts with those emails and a password each. Tick **Auto Confirm User**.
 5. Open **Authentication > Sign In / Providers** and turn off **Allow new users to sign up**. (Even if you forget, unknown accounts can't see or change anything: the database only lets the two listed emails in.)
 6. Open **Project Settings > API Keys** (or the **Connect** button at the top). Copy the **Project URL** and the **publishable key** (older projects call it the `anon` key). Never use the secret / `service_role` key in the app.

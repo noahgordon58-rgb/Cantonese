@@ -85,11 +85,13 @@ export function pitchChart(reference, attempt, { referenceLabel = 'Hers', attemp
 
 export const TIER_NAMES = { copper: 'Copper', bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum' };
 
-export function tierBar(label, bar, { locked = null } = {}) {
+/** label: text or a label element; english: plain text for screen readers when label is an element. */
+export function tierBar(label, bar, { locked = null, english = null } = {}) {
+  const name = english || (typeof label === 'string' ? label : label.textContent);
   return h(
     'div.tierbar',
     h('div.tierbar-head', h('span.tierbar-label', label), h(`span.tier-chip.tier-${bar.tier}`, TIER_NAMES[bar.tier])),
-    h('div.bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': bar.pct.toFixed(1), 'aria-label': `${label}, ${TIER_NAMES[bar.tier]}` },
+    h('div.bar', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': bar.pct.toFixed(1), 'aria-label': `${name}, ${TIER_NAMES[bar.tier]}` },
       h(`div.bar-fill.tier-${bar.tier}`, { style: { width: `${Math.max(bar.pct, bar.pct > 0 ? 1.5 : 0)}%` } })
     ),
     locked ? h('p.tierbar-note', locked) : null

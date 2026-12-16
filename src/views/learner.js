@@ -1,9 +1,10 @@
 // Learner screens: Today, Topics, a topic, Your words, You.
 
 import { h, button, tierBar, jyutping, draftBadge, toast, fill, add } from '../ui.js';
-import { state, skillBars, openTopicIds, topicBar, ownWordsBar, bestMap, exportAll, pendingCount, syncAll, setSoundalike, editOwnWord } from '../store.js';
+import { state, skillBars, openTopicIds, topicBar, ownWordsBar, bestMap, exportAll, pendingCount, syncAll, setSoundalike, editOwnWord, phraseOfDay, podSaid, podUnderstood } from '../store.js';
 import { SKILLS, SKILL_LABELS } from '../srs.js';
-import { OWN_TOPIC_ID } from '../content.js';
+import { OWN_TOPIC_ID, INTERFACE_KIND } from '../content.js';
+import { labeler } from '../labelview.js';
 import { navigate } from '../router.js';
 import { listenControls } from './exercises.js';
 import { renderImport } from './import.js';
@@ -15,7 +16,76 @@ function greeting() {
   return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
 }
 
+// The focus chosen on Today or a topic page, kept while the app is open.
+let currentFocus = 'mix';
+const FOCUS_OPTIONS = [
+  ['recap', 'Recap', 'Only phrases you have already met'],
+  ['mix', 'Mix', 'Reviews and a few new phrases'],
+  ['new', 'New', 'Only new phrases, checked again before the end'],
+  ['struggling', 'Struggling', 'Recent misses and tones that were close'],
+];
+
+function focusPicker(L, onChange) {
+  const hint = h('p.meta.focus-hint');
+  const buttons = FOCUS_OPTIONS.map(([key, en]) =>
+    h('button.seg', { type: 'button', 'aria-pressed': String(key === currentFocus), onclick: () => {
+      currentFocus = key;
+      buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(FOCUS_OPTIONS[n][0] === key)));
+      hint.textContent = FOCUS_OPTIONS.find((f) => f[0] === key)[2];
+      if (onChange) onChange(key);
+    } }, L(`focus:${key}`, en))
+  );
+  hint.textContent = FOCUS_OPTIONS.find((f) => f[0] === currentFocus)[2];
+  return h('div.focus-picker', h('div.seg-row', { role: 'group', 'aria-label': 'Focus' }, buttons), hint);
+}
+
+function herName() {
+  const n = state.members.find((m) => m.role === 'native');
+  return n ? n.display_name : 'her';
+}
+
+/** Phrase of the day: one phrase to say to her for real today. */
+function phraseOfDayCard() {
+  const card = h('section.card.pod');
+  const draw = () => {
+    const row = phraseOfDay();
+    const her = herName();
+    const title = h('h2.section-title', `Phrase of the day for ${her}`);
+    if (!row) {
+      return fill(card, title, h('p.meta', 'Once you have practised a few phrases, one a day appears here to say to her for real.'));
+    }
+    const item = state.model.byId.get(row.item_id);
+    let ask;
+    if (row.understood === true) ask = h('p.pod-done', `${her} understood. That one is yours now.`);
+    else if (row.understood === false) ask = h('p.pod-done', "No problem. It's gone into Struggling for some extra practice.");
+    else if (row.said_at) {
+      ask = h('div',
+        h('p.prompt-small', 'Did she understand?'),
+        h('div.actions.actions-start',
+          button('Not quite', () => { podUnderstood(false); draw(); }, { kind: 'secondary' }),
+          button('Yes', () => { sfx.good(); podUnderstood(true); draw(); })
+        )
+      );
+    } else {
+      ask = h('div.actions.actions-start', button('I said it', () => { podSaid(); draw(); }));
+    }
+    fill(card,
+      title,
+      item.hanzi ? h('div.hanzi.pod-hanzi', { lang: 'zh-HK' }, item.hanzi) : null,
+      item.jyutping ? jyutping(item.jyutping) : null,
+      h('p.english', item.english),
+      item.usageNote ? h('p.meta', item.usageNote) : null,
+      listenControls(item),
+      ask,
+      state.podShared === false ? h('p.meta', 'She will see it on her side once the app’s database has been updated (see the setup notes).') : h('p.meta', 'She sees it on her side too, so she can listen out for it.')
+    );
+  };
+  draw();
+  return card;
+}
+
 export function renderToday(main) {
+  const L = labeler();
   const bars = skillBars();
   const best = bestMap();
   const anySpoken = [...best].some(([k, v]) => k.endsWith('|speaking') && v >= 1);
@@ -29,24 +99,27 @@ export function renderToday(main) {
   };
   const name = state.member ? state.member.display_name : '';
   fill(main, 
-    h('header.page-head', h('p.eyebrow', `${greeting()}${name ? `, ${name}` : ''}`), h('h1', 'Today')),
+    h('header.page-head', h('p.eyebrow', `${greeting()}${name ? `, ${name}` : ''}`), h('h1', L('tab:today', 'Today'))),
     h('section.card.hero',
       h('h2', 'Daily 15'),
       h('p', 'A mix of what is due, what is shaky, and a few new phrases.'),
       h('div.actions.actions-start',
-        button('Start', () => navigate('#/practice?mode=daily')),
+        button(L('action:start', 'Start'), () => navigate('#/practice?mode=daily')),
         button('Just two minutes', () => navigate('#/practice?mode=short'), { kind: 'secondary' })
       )
     ),
+    phraseOfDayCard(),
     h('section.card',
       h('h2.section-title', 'Your level'),
-      SKILLS.map((s) => tierBar(SKILL_LABELS[s], bars[s], { locked: lockNote[s] }))
+      SKILLS.map((s) => tierBar(L(`skill:${s}`, SKILL_LABELS[s]), bars[s], { locked: lockNote[s], english: SKILL_LABELS[s] }))
     ),
     h('section.card',
       h('h2.section-title', 'Practise one thing'),
+      focusPicker(L),
       h('div.chip-row',
+        h('button.chip.chip-all', { type: 'button', onclick: () => navigate(`#/practice?mode=focus&focus=${currentFocus}`) }, 'Everything'),
         SKILLS.map((s) =>
-          h('button.chip', { type: 'button', disabled: !!lockNote[s], onclick: () => navigate(`#/practice?mode=skill&skill=${s}`) }, SKILL_LABELS[s])
+          h('button.chip', { type: 'button', disabled: !!lockNote[s], onclick: () => navigate(`#/practice?mode=skill&skill=${s}&focus=${currentFocus}`) }, L(`skill:${s}`, SKILL_LABELS[s]))
         )
       )
     )
@@ -54,14 +127,17 @@ export function renderToday(main) {
 }
 
 export function renderTopics(main) {
+  const L = labeler();
   const open = openTopicIds();
-  const topics = state.model.topics.filter((t) => open.includes(t.id));
+  const best = bestMap();
+  // The interface-words topic shows once its first word has been met.
+  const topics = state.model.topics.filter((t) => open.includes(t.id) && (t.kind !== INTERFACE_KIND || t.itemIds.some((id) => best.has(`${id}|speaking`))));
   const own = state.model.items.filter((i) => i.own && !i.retired);
   fill(main, 
-    h('header.page-head', h('h1', 'Topics')),
+    h('header.page-head', h('h1', L('tab:topics', 'Topics'))),
     topics.map((t) =>
       h('a.card.topic-card', { href: `#/topic/${t.id}` },
-        h('h2', t.title),
+        h('h2', t.kind === INTERFACE_KIND ? t.title : L(`topic:${t.id}`, t.title)),
         h('p.meta', t.canDo[0] || ''),
         h('div.bar', h(`div.bar-fill.tier-${t.tier}`, { style: { width: `${topicBar(t.id)}%` } }))
       )
@@ -84,8 +160,10 @@ export function renderTopic(main, { id }) {
   const best = bestMap();
   const items = isOwn ? state.model.items.filter((i) => i.own && !i.retired) : topic.itemIds.map((x) => state.model.byId.get(x)).filter(Boolean);
   const seen = items.filter((i) => best.has(`${i.id}|speaking`) || best.has(`${i.id}|listening`));
+  const L = labeler();
+  const isIface = !isOwn && topic.kind === INTERFACE_KIND;
   fill(main, 
-    h('header.page-head', h('a.back', { href: '#/topics' }, '‹ Topics'), h('h1', isOwn ? 'Your words' : topic.title)),
+    h('header.page-head', h('a.back', { href: '#/topics' }, '‹ ', L('tab:topics', 'Topics')), h('h1', isOwn ? 'Your words' : isIface ? topic.title : L(`topic:${id}`, topic.title))),
     !isOwn ? h('section.card', h('h2.section-title', 'What this topic gives you'), h('ul.can-do', topic.canDo.map((c) => h('li', c)))) : null,
     !isOwn && topic.dialogues.some((d) => d.native && d.native.audio_natural)
       ? h('section.card', h('h2.section-title', 'Dialogues'),
@@ -99,7 +177,10 @@ export function renderTopic(main, { id }) {
           )
         )
       : null,
-    h('div.actions.actions-start', button('Practise this topic', () => navigate(`#/practice?mode=topic&topic=${id}`))),
+    h('section.card',
+      focusPicker(L),
+      h('div.actions.actions-start', button(L('action:practise', 'Practise this topic'), () => navigate(`#/practice?mode=topic&topic=${id}&focus=${currentFocus}`)))
+    ),
     h('section.card',
       h('h2.section-title', seen.length ? 'Phrases you have met' : 'You have not met these phrases yet'),
       seen.length ? h('ul.item-list', seen.map((i) => itemRow(i))) : h('p.meta', 'Start a session and they will appear here.')
@@ -177,7 +258,7 @@ export function renderWords(main) {
   const importArea = h('div');
   const unchecked = state.ownRows.filter((r) => r.source === 'import' && !r.retired);
   fill(main, 
-    h('header.page-head', h('h1', 'Your words')),
+    h('header.page-head', h('h1', labeler()('tab:words', 'Your words'))),
     unchecked.length
       ? h('section.card.hero',
           h('h2', 'Check your sound-alikes'),
@@ -284,7 +365,7 @@ export function renderYou(main) {
   };
   refresh();
   fill(main, 
-    h('header.page-head', h('h1', 'You')),
+    h('header.page-head', h('h1', labeler()('tab:you', 'You'))),
     h('section.card',
       h('p', h('strong', state.member ? state.member.display_name : ''), ` · ${state.user.email}`),
       status,
@@ -306,9 +387,10 @@ export function renderYou(main) {
     feedbackSettings(),
     h('section.card',
       h('h2.section-title', 'How progress works'),
-      h('p.meta', 'Each skill has its own bar. A phrase counts fully once you have remembered it across about a month. Your bars never go down: a slip brings a phrase back sooner but never takes progress away.')
+      h('p.meta', 'Each skill has its own bar. A phrase counts fully once you have remembered it across about a month, and you move up a tier when about nine in ten of its phrases count. Your bars never go down: a slip brings a phrase back sooner but never takes progress away.'),
+      h('p.meta', 'As you learn the words behind the buttons, the app switches them to Cantonese: first Jyutping, then characters once you can read them. Press and hold any Cantonese label to see the English.')
     ),
-    h('section.card', h('div.actions.actions-start', button('Sign out', async () => {
+    h('section.card', h('div.actions.actions-start', button(labeler()('action:signout', 'Sign out'), async () => {
       await signOut();
       location.reload();
     }, { kind: 'link' })), h('p.meta', `Version ${window.APP_VERSION || ''}`))

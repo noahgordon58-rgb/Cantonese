@@ -97,3 +97,92 @@ export function toneGlyphPoints(tone, w = 18, h = 12) {
     [w - 1, y(shape[1])],
   ];
 }
+
+/** Split a typed answer into syllables, also when spaces are missing ("nei5hou2"). */
+export function tokeniseTyped(answer) {
+  const out = [];
+  const clean = (answer || '').toLowerCase().normalize('NFKC').replace(/[^a-z1-6]+/g, ' ').trim();
+  for (const word of clean.split(/\s+/).filter(Boolean)) {
+    for (const m of word.match(/[a-z]+[1-6]?|[1-6]/g) || []) {
+      const mm = m.match(/^([a-z]*)([1-6])?$/);
+      out.push({ text: m, base: mm[1], tone: mm[2] ? Number(mm[2]) : null });
+    }
+  }
+  return out;
+}
+
+/**
+ * Exactly which syllables of a typed answer were wrong, against the closest accepted form.
+ * Returns { form, rows, extra } where rows has one entry per syllable of the right answer:
+ *   { expected, typed, status: 'ok' | 'tone' | 'notone' | 'sound' | 'missing' }
+ * 'tone' = right letters, wrong tone number; 'notone' = tone number left off;
+ * 'sound' = different letters. extra lists typed syllables that don't belong anywhere.
+ */
+export function diffTyped(answer, acceptedForms) {
+  const typed = tokeniseTyped(answer);
+  let best = null;
+  for (const form of acceptedForms.filter(Boolean)) {
+    const exp = parseJyutping(form).filter((s) => s.tone);
+    if (!exp.length) continue;
+    const r = alignSyllables(splitRunTogether(typed, exp), exp);
+    if (!best || r.cost < best.cost) best = { ...r, form };
+  }
+  return best ? { form: best.form, rows: best.rows, extra: best.extra } : { form: null, rows: [], extra: typed.map((t) => t.text) };
+}
+
+/** "neihou" typed without spaces or tones: split it where it spells consecutive syllables of the answer. */
+function splitRunTogether(typed, exp) {
+  const out = [];
+  for (const t of typed) {
+    let done = false;
+    if (t.tone == null) {
+      for (let a = 0; a < exp.length && !done; a++) {
+        let joined = '';
+        for (let b = a; b < exp.length; b++) {
+          joined += exp[b].base;
+          if (joined.length > t.base.length) break;
+          if (b > a && joined === t.base) {
+            for (const e of exp.slice(a, b + 1)) out.push({ text: e.base, base: e.base, tone: null });
+            done = true;
+            break;
+          }
+        }
+      }
+    }
+    if (!done) out.push(t);
+  }
+  return out;
+}
+
+function alignSyllables(typed, exp) {
+  const n = typed.length;
+  const m = exp.length;
+  const sub = (t, e) => (t.base === e.base ? (t.tone === e.tone ? 0 : 0.4) : 1);
+  const D = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      D[i][j] = Math.min(D[i - 1][j - 1] + sub(typed[i - 1], exp[j - 1]), D[i - 1][j] + 1, D[i][j - 1] + 1);
+    }
+  }
+  const rows = [];
+  const extra = [];
+  let i = n;
+  let j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + sub(typed[i - 1], exp[j - 1])) {
+      const t = typed[i - 1];
+      const e = exp[j - 1];
+      const status = t.base !== e.base ? 'sound' : t.tone === e.tone ? 'ok' : t.tone == null ? 'notone' : 'tone';
+      rows.unshift({ expected: e.text, expectedTone: e.tone, typed: t.text, typedTone: t.tone, status });
+      i--;
+      j--;
+    } else if (j > 0 && (i === 0 || D[i][j] === D[i][j - 1] + 1)) {
+      rows.unshift({ expected: exp[j - 1].text, expectedTone: exp[j - 1].tone, typed: null, typedTone: null, status: 'missing' });
+      j--;
+    } else {
+      extra.unshift(typed[i - 1].text);
+      i--;
+    }
+  }
+  return { cost: D[n][m], rows, extra };
+}
