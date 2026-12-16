@@ -1,6 +1,6 @@
 # Features
 
-*Last updated: 15 December 2026.* Status key: **Built and tested** (automated tests pass), **Built, untested on real devices** (works in desktop Chrome tests, not yet tried on the actual phones), **Proposed**.
+*Last updated: 16 December 2026.* Status key: **Built and tested** (automated tests pass), **Built, untested on real devices** (works in desktop Chrome tests, not yet tried on the actual phones), **Proposed**.
 
 Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supabase project. Every feature below is therefore at most "built, tested in Chrome with stand-ins".
 
@@ -27,6 +27,8 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Topics: only reached topics visible | Built, browser-tested | |
 | Offline use; answers saved on the phone and synced later | Built, browser-tested (offline answer then reconnect) | |
 | Progress restored from the server if the phone's data is wiped | Built, browser-tested with a stand-in server | |
-| Download a backup of all progress | Built | |
+| Download a backup of all progress | Built, browser-tested | Fixed in 0.2.0 (it threw an error before) |
+| Warm parchment look, always light, with SVG artwork | Built, browser-tested at phone size | See DESIGN_SYSTEM.md. Not yet seen on the real phones |
+| Feedback sounds (tap, right, close, session end, tier-up) and Android vibration, with on/off switches under You | Built; switch browser-tested | Sound itself unheard: the test browser has no speakers. Muted during her recordings and the mic |
 | Dark mode, reduced motion, screen-reader labels | Built | Not audited with a screen reader |
 | Culture notes, phrase of the day, then-vs-now, speed ladder, request a phrase | Proposed | See ROADMAP.md |

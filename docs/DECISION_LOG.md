@@ -26,3 +26,5 @@ Newest first. "Noah" = owner decision. "Claude" = routine decision made during d
 - **Noah:** Targeted practice by skill or topic; Daily 15 mixed review weighted to due and weak items; future topics hidden.
 - **Noah:** Progress must persist across app updates (hard requirement). Budget: free tiers.
 - **Noah:** Engagement ideas vote (see BRAINSTORM.md).
+- **Noah (16 Dec 2026):** The app looked too dark. New look follows his "warm parchment" reference (red, jade, gold on cream, with dragon, plum blossom, clouds and pagoda artwork). Always light; no dark theme.
+- **Noah (16 Dec 2026):** Wants feedback sounds to make practice more rewarding. Built as soft, short chimes with an off switch; no sound for a miss, nothing that adds pressure (consistent with no streaks or counters).

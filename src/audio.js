@@ -2,6 +2,12 @@
 
 let ctx = null;
 let stream = null;
+let recording = false;
+
+/** True while her recording (or yours) is playing or the microphone is recording. Feedback sounds stay quiet then. */
+export function busy() {
+  return recording || !!(current && !current.paused);
+}
 
 export function audioContext() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -79,6 +85,7 @@ export async function startRecording({ maxSeconds = 15, onAutoStop } = {}) {
   };
 
   rec.start();
+  recording = true;
   const timer = setTimeout(() => {
     if (rec.state === 'recording') {
       rec.stop();
@@ -87,6 +94,7 @@ export async function startRecording({ maxSeconds = 15, onAutoStop } = {}) {
   }, maxSeconds * 1000);
 
   const cleanup = () => {
+    recording = false;
     clearTimeout(timer);
     proc.onaudioprocess = null;
     for (const node of [src, proc, mute]) {
@@ -143,6 +151,7 @@ export function play(blob, rate = 1) {
   el.defaultPlaybackRate = rate;
   el.playbackRate = rate;
   current = el;
+  window.dispatchEvent(new Event('cz-playback'));
   return new Promise((resolve) => {
     const end = () => {
       URL.revokeObjectURL(url);

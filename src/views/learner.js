@@ -8,6 +8,7 @@ import { navigate } from '../router.js';
 import { listenControls } from './exercises.js';
 import { renderImport } from './import.js';
 import { signOut } from '../api.js';
+import * as sfx from '../sfx.js';
 
 function greeting() {
   const hr = new Date().getHours();
@@ -249,6 +250,26 @@ export function renderCheck(main) {
   show();
 }
 
+function feedbackSettings() {
+  const toggle = (label, isOn, set, after) => {
+    const b = h('button.toggle', { type: 'button', 'aria-pressed': String(isOn()) }, label);
+    b.addEventListener('click', () => {
+      set(!isOn());
+      b.setAttribute('aria-pressed', String(isOn()));
+      if (after && isOn()) after();
+    });
+    return b;
+  };
+  return h('section.card',
+    h('h2.section-title', 'Sounds'),
+    h('p.meta', 'Soft sounds when you tap, get something right or finish a session. They never play over her recordings.'),
+    h('div.toggle-row',
+      toggle('Sounds', sfx.soundOn, sfx.setSound, sfx.good),
+      navigator.vibrate ? toggle('Vibration', sfx.vibrateOn, sfx.setVibrate, () => navigator.vibrate(15)) : null
+    )
+  );
+}
+
 export function renderYou(main) {
   const status = h('p.meta');
   const refresh = () => {
@@ -276,12 +297,13 @@ export function renderYou(main) {
           const data = await exportAll();
           const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
           const a = h('a', { href: URL.createObjectURL(blob), download: `cantonese-progress-${new Date().toISOString().slice(0, 10)}.json` });
-          document.add(body, a);
+          document.body.append(a);
           a.click();
           a.remove();
         }, { kind: 'secondary' })
       )
     ),
+    feedbackSettings(),
     h('section.card',
       h('h2.section-title', 'How progress works'),
       h('p.meta', 'Each skill has its own bar. A phrase counts fully once you have remembered it across about a month. Your bars never go down: a slip brings a phrase back sooner but never takes progress away.')

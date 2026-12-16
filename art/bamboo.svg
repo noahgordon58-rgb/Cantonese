@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" fill="#6f8a55">
+  <!-- Bamboo leaves entering from the top right -->
+  <g opacity=".85">
+    <path d="M160 6 C140 10 120 14 96 28 C118 22 140 18 160 14Z"/>
+    <path d="M150 0 C138 18 120 34 100 46 C124 38 142 24 158 4Z"/>
+    <path d="M160 30 C146 40 128 52 112 70 C132 58 148 48 160 40Z"/>
+    <path d="M128 0 C118 12 104 20 84 24 C104 24 120 16 134 2Z"/>
+    <path d="M160 52 C152 66 140 80 130 100 C146 84 156 72 160 62Z"/>
+    <path d="M110 8 C96 14 80 16 62 14 C82 20 98 20 114 12Z"/>
+  </g>
+  <path d="M156 0 C150 30 146 60 150 110" fill="none" stroke="#7e9a62" stroke-width="3"/>
+</svg>

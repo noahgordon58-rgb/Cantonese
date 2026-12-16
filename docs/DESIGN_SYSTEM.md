@@ -1,43 +1,58 @@
 # Design system
 
-*Last updated: 15 December 2026.* Tokens live at the top of `styles.css`.
+*Last updated: 16 December 2026 (0.2.0, warm parchment).* Tokens live at the top of `styles.css`. Artwork lives in `art/`.
 
 ## Character
 
-Warm, calm and bookish rather than gamified. Paper-coloured background, one jade accent, a vermilion for "her voice" (a nod to Hong Kong signage). No mascots, confetti or streak flames.
+Warm parchment, from Noah's reference mock-up (16 Dec 2026): an old printed page with Hong Kong and Chinese touches. Cream paper, cinnabar red for the main action, jade green for sound (Play, record, your pitch line), gold for trim. Decoration stays at the edges and behind content, never over text. No mascots, confetti or streak flames. Always light: the app does not follow the phone's dark mode.
 
 ## Colour
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--paper` | #f5efe4 | #15130f | Page background |
-| `--card` | #fffdf8 | #1f1c17 | Cards |
-| `--ink` | #1f1a14 | #f2ece1 | Text |
-| `--muted` | #6b6258 | #a79e91 | Secondary text |
-| `--line` | #e4dbcb | #36312a | Borders, dividers |
-| `--accent` | #0e6b5c | #3fb29b | Primary actions, "your" pitch line |
-| `--her` | #c8432a | #ef7a5f | Her voice: tone glyphs, her pitch line, recording state |
-| Tier colours | copper #b4693e, bronze #8e6b3a, silver #8a939b, gold #c09528, platinum #5b8a97 | same | Tier chips and bars only |
+| Token | Value | Use |
+|---|---|---|
+| `--paper` / `--paper-deep` | #f4e8cf / #ecdcba | Page background (with soft radial light), chips, ghost buttons |
+| `--card` / `--field` | #fbf4e4 / #fffaf0 | Cards; inputs, charts, options |
+| `--ink` / `--muted` | #2b1d12 / #74604a | Text, secondary text |
+| `--line` / `--trim` | #dcc69c / #c9a35b | Borders; gold trim, corners, focus on inputs |
+| `--accent` / `--accent-deep` | #b3301e / #8e2214 | Primary buttons, active tab, hero headings; eyebrows and section titles |
+| `--jade` / `--jade-deep` / `--jade-soft` | #1f5e3b / #154a2d / #e1e8cf | Play, record, links, toggles on, "your" pitch line, toasts |
+| `--her` | #c0392b | Her voice: tone glyphs, her pitch line, recording state |
+| Tier colours | copper #b4693e, bronze #8e6b3a, silver #8a939b, gold #c09528, platinum #5b8a97 | Tier chips and bars only |
 
 ## Type
 
-- English UI: system sans (`ui-sans-serif, system-ui…`), 16 px base.
-- Headings and prompts: a serif (`Iowan Old Style`, Palatino, Georgia) for a calm, printed feel.
-- Chinese: `PingFang HK`, `Noto Sans HK`, `Noto Sans CJK TC`… with `lang="zh-HK"` so phones pick Hong Kong glyph forms.
-- Jyutping: each syllable has a small pitch line above it showing its tone (Chao contour), in the "her" colour.
+- English UI: system sans, 16 px base.
+- Headings and prompts: serif (`Iowan Old Style`, Palatino, `Noto Serif`, Georgia). Android shows Noto Serif.
+- Chinese body text: `PingFang HK`, `Noto Sans HK`… Large Chinese (phrase cards, lists, her list) uses Song style: `Noto Serif HK`, `Noto Serif CJK TC`, `Songti TC`, falling back to sans. Always `lang="zh-HK"`.
+- Jyutping: a small pitch line above each syllable in the "her" colour.
 
 ## Components
 
-- **Card**: 18 px radius, 1 px line border, soft shadow in light mode only.
-- **Buttons**: pill shape, 48 px minimum height. Primary (filled jade), secondary (outline), ghost (paper fill, for audio), link.
-- **Record button**: 88 px circle, turns vermilion while recording, with a ring that grows with your voice level.
-- **Pitch chart**: her line thick and soft, yours thin and solid, dashed centre line.
-- **Tier bar**: skill name, tier chip in tier colour, bar with a gradient of that tier.
-- **Bottom tab bar**: frosted, safe-area aware.
+- **Card**: 14 px radius, line border plus an inner gold hairline, gold fretwork (hui wen) corners.
+- **Primary button**: red gradient pill with a gold cloud curl at each end (`art/curl.svg`), 48 px high.
+- **Play button** (`btn-round`): jade gradient pill. Small play buttons (`.i-play`) are pale jade.
+- **Secondary**: gold outline pill. **Ghost** (Slower, Slowest): parchment pill.
+- **Record button**: 88 px jade circle with a gold ring; red while recording, with a level ring.
+- **Pitch chart**: on a pale field; her line thick and soft red, yours thin jade, dashed centre line.
+- **Tier bar**: 8 px recessed track, fill in tier colour.
+- **Tab bar**: parchment with a double gold rule on top; active tab red on pale red.
+- **Toast**: jade pill with a gold ring.
+
+## Artwork (`art/`, all SVG, about 9 KB together)
+
+- `landscape.svg`: misty hills and a pagoda, fixed along the bottom of every screen at 60% opacity, behind content.
+- `cloud.svg`: gold cloud scroll at the top right of every screen.
+- `plum.svg`: plum blossom branch on hero cards and her record card.
+- `bamboo.svg`: on her side's hero card.
+- `dragon.svg`: red line dragon on the sign-in screen only.
+- `corner-*.svg`, `curl.svg`: card corners and button ends.
+
+## Sound (`src/sfx.js`)
+
+Synthesised with Web Audio, pentatonic bell tones, no files. Tap (buttons), good (right or "perfect"), close, complete (session end), tierUp. No sound for a miss. Silent while her recording plays or the mic records; switch off under You. Light vibration on Android where allowed.
 
 ## Rules
 
 - No counters ("5 of 12"), streaks or scores visible to the learner. Time progress in a session is a thin bar, not a number.
-- Touch targets at least 44 px. Every icon-only button has an `aria-label`.
+- Touch targets at least 44 px. Every icon-only button has an `aria-label`. Decoration is CSS-only, so screen readers skip it.
 - Motion: short rise-in for exercise cards, bar fills ease in; all disabled with `prefers-reduced-motion`.
-- Dark mode follows the phone setting.

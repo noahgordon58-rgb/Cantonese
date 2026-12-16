@@ -8,6 +8,9 @@
 - **Supabase dashboard steps in README** are written from current documentation and memory of the dashboard; menu names may differ slightly.
 - **Tone thresholds** (perfect below 1.5 semitones, close below 3.0) are set from synthetic voices. Real voices, background noise and phone microphones will behave differently. Tune after a week of use.
 
+- **Feedback sounds and vibration** have only been checked for errors in headless Chrome, which has no speakers. Their volume and feel on real phones are untested. iPhone does not support vibration, so her side gets sounds only. On iPhone, sounds follow the silent switch.
+- **Serif Chinese** (Song style) for large characters uses fonts already on the phone. If a phone has none, it falls back to the normal sans-serif Chinese font.
+
 ## Limitations by design (for now)
 
 - "Were the sounds right?" in speaking is self-marked. The app checks tones only.
