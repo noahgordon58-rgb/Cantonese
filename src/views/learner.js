@@ -174,8 +174,16 @@ export function renderWords(main) {
   search.addEventListener('input', showHits);
   showHits();
   const importArea = h('div');
+  const unchecked = state.ownRows.filter((r) => r.source === 'import' && !r.retired);
   fill(main, 
     h('header.page-head', h('h1', 'Your words')),
+    unchecked.length
+      ? h('section.card.hero',
+          h('h2', 'Check your sound-alikes'),
+          h('p', 'Some imported words were read from photos of your notes. Go through them one at a time and confirm or fix how you spell each one.'),
+          h('div.actions.actions-start', button('Start checking', () => navigate('#/words/check')))
+        )
+      : null,
     h('section.card',
       h('p', 'Words you already know, with your own sound-alikes. They join your reviews straight away; she can record and check them from her side.'),
       h('div.actions.actions-start', button('Add or import words', () => {
@@ -186,6 +194,59 @@ export function renderWords(main) {
     importArea,
     own.length ? h('section.card', search, list) : null
   );
+}
+
+/** One imported word at a time: confirm the sound-alike as read from the photo, or type your own. */
+export function renderCheck(main) {
+  const queue = state.ownRows.filter((r) => r.source === 'import' && !r.retired);
+  let i = 0;
+  const card = h('section.card.exercise');
+  fill(main, h('header.page-head', h('a.back', { href: '#/words' }, '‹ Your words'), h('h1', 'Check your sound-alikes')), card);
+
+  const show = () => {
+    const row = queue[i];
+    if (!row) {
+      fill(card, h('h2', 'All checked.'), h('p', 'Thank you. These words are now in your reviews.'), h('div.actions', button('Done', () => navigate('#/words'))));
+      return;
+    }
+    const current = state.notes.get(row.id) || '';
+    const input = h('input.input', { type: 'text', value: current, placeholder: 'How you say it', 'aria-label': 'Your sound-alike', autocomplete: 'off', autocapitalize: 'off' });
+    const save = async (soundalike) => {
+      try {
+        if (soundalike !== current) setSoundalike(row.id, soundalike);
+        await editOwnWord(row.id, { source: 'import-checked' });
+        i++;
+        show();
+      } catch (err) {
+        toast(err.message, { kind: 'error' });
+      }
+    };
+    const fixArea = h('form', {
+      hidden: true,
+      onsubmit: (e) => {
+        e.preventDefault();
+        if (input.value.trim()) save(input.value.trim());
+      },
+    }, h('label.field', h('span.field-label', 'Write how you actually say it'), input), h('div.actions', button('Save', null, { type: 'submit' })));
+    fill(card,
+      h('p.eyebrow', 'Imported word'),
+      h('p.prompt', row.english),
+      h('p.soundalike-big', current || '(no sound-alike)'),
+      row.hanzi ? h('p.meta', { lang: 'zh-HK' }, `${row.hanzi}  ·  ${row.jyutping || ''}`) : null,
+      row.note ? h('p.note', row.note) : null,
+      h('p.prompt-small', 'Is this how you spell it?'),
+      h('div.actions',
+        button('No, let me write it', () => {
+          fixArea.hidden = false;
+          input.focus();
+          input.select();
+        }, { kind: 'secondary' }),
+        button("Yes, that's how I spell it", () => save(current))
+      ),
+      fixArea
+    );
+  };
+  show();
 }
 
 export function renderYou(main) {

@@ -23,6 +23,7 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Tier bar per skill (Copper to Platinum), never drops | Built, unit-tested | Counts syllabus phrases only |
 | End-of-session "You can now…" lines, no counters | Built, browser-tested | |
 | Own words: add one, or import a list (paste or CSV), match to syllabus phrases | Built, browser-tested | Known words start as reviews spread over the coming days |
+| Check imported sound-alikes one by one (Yes, or type your own) | Built, browser-tested | |
 | Topics: only reached topics visible | Built, browser-tested | |
 | Offline use; answers saved on the phone and synced later | Built, browser-tested (offline answer then reconnect) | |
 | Progress restored from the server if the phone's data is wiped | Built, browser-tested with a stand-in server | |

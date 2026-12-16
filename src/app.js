@@ -4,7 +4,7 @@ import { h, button, icon, toast } from './ui.js';
 import * as api from './api.js';
 import * as store from './store.js';
 import { route as addRoute, render, navigate, setFallback } from './router.js';
-import { renderToday, renderTopics, renderTopic, renderWords, renderYou } from './views/learner.js';
+import { renderToday, renderTopics, renderTopic, renderWords, renderYou, renderCheck } from './views/learner.js';
 import { renderPractice } from './views/practice.js';
 import { renderNativeHome, renderRecord } from './views/native.js';
 
@@ -46,6 +46,7 @@ function setupRoutes() {
   route('/topics', () => renderTopics(shell('topics', LEARNER_TABS)));
   route('/topic/:id', (p) => renderTopic(shell('topics', LEARNER_TABS), p));
   route('/words', () => renderWords(shell('words', LEARNER_TABS)));
+  route('/words/check', () => renderCheck(shell('words', LEARNER_TABS)));
   route('/you', () => renderYou(shell('you', isNative() ? NATIVE_TABS : LEARNER_TABS)));
   route('/practice', (p) => renderPractice(root, p));
   route('/record/:id', (p) => (isNative() ? renderRecord(shell('record', NATIVE_TABS), p) : navigate('#/')));

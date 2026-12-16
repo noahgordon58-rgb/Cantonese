@@ -9,6 +9,7 @@ const HEADER_NAMES = {
   soundalike: ['soundalike', 'sound-alike', 'sound alike', 'sounds like', 'my version', 'mnemonic', 'my english', 'how i remember'],
   hanzi: ['characters', 'character', 'chinese', 'hanzi', 'cantonese', 'traditional'],
   jyutping: ['jyutping', 'romanisation', 'romanization', 'pronunciation', 'pinyin'],
+  note: ['note', 'notes', 'comment'],
 };
 
 function splitLine(line, delim) {
@@ -83,7 +84,11 @@ export function parseWordList(text) {
     } else {
       row = guessRow(cells);
     }
-    if (row.english || row.hanzi) rows.push({ english: row.english || '', soundalike: row.soundalike || '', hanzi: row.hanzi || '', jyutping: row.jyutping || '' });
+    if (row.english || row.hanzi) {
+      const out = { english: row.english || '', soundalike: row.soundalike || '', hanzi: row.hanzi || '', jyutping: row.jyutping || '' };
+      if (row.note) out.note = row.note;
+      rows.push(out);
+    }
   }
   return rows;
 }

@@ -106,7 +106,8 @@ async function importRows(rows, alreadyKnown) {
     }
     if (existingOwn.has(`${hanzi || ''}|${english.toLowerCase()}`)) return;
     const id = `w-${stamp}-${String(n).padStart(4, '0')}`;
-    newRows.push({ id, owner: state.user.id, english, hanzi, jyutping: (r.jyutping || '').trim() || null, source: rows.length > 1 ? 'import' : 'added' });
+    // Imported lists are marked 'import' until the learner confirms each sound-alike on the check screen.
+    newRows.push({ id, owner: state.user.id, english, hanzi, jyutping: (r.jyutping || '').trim() || null, note: (r.note || '').trim() || null, source: rows.length > 1 ? 'import' : 'added' });
     if (r.soundalike) setSoundalike(id, r.soundalike);
     knownIds.push(id);
   });

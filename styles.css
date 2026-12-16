@@ -318,3 +318,5 @@ textarea.input { min-height: 0; resize: vertical; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast-error { background: var(--bad); color: #fff; }
+
+.soundalike-big { font: 600 1.8rem/1.2 var(--font-display); color: var(--accent); margin: 4px 0 10px; }

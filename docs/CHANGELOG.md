@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (16 December 2026)
+
+- New "Check your sound-alikes" screen (Words tab): imported words one at a time, confirm the spelling or type your own. Imported words are marked unchecked until then.
+- Word lists can carry a Note column; it shows on the check screen and the word's details.
+- Listening wrong answers now come from the same topic first.
+
 ## 0.1.0 (15 December 2026)
 
 First version.

@@ -281,6 +281,23 @@ try {
     check('sound-alike for the matched phrase kept on the syllabus item', await page.evaluate(() => JSON.stringify(localStorage).includes('joe sun')));
     await shot(page, '22-words');
 
+    // Check imported sound-alikes one by one.
+    await page.click('button:has-text("Start checking")');
+    await page.waitForSelector('.soundalike-big');
+    await shot(page, '23-check');
+    const first = await page.textContent('.prompt');
+    await page.click('button:has-text("Yes, that")');
+    await page.waitForFunction((f) => document.querySelector('.prompt') && document.querySelector('.prompt').textContent !== f, first);
+    await page.click('button:has-text("No, let me write it")');
+    await page.fill('form input', 'my own spelling');
+    await page.click('button:has-text("Save")');
+    await page.waitForTimeout(500);
+    await page.click('button:has-text("Yes, that")');
+    await page.waitForSelector('text=All checked.');
+    await page.waitForTimeout(2000);
+    check('check screen: every imported word confirmed', db.learner_items.every((r) => r.source === 'import-checked'), db.learner_items.map((r) => r.source).join(','));
+    check('check screen: typed spelling saved as the sound-alike', db.learner_notes.some((n) => n.soundalike === 'my own spelling'));
+
     // Daily 15.
     await page.click('.tab >> text=Today');
     await page.click('button:has-text("Start")');
