@@ -7,6 +7,8 @@
 import { SKILLS } from './srs.js';
 
 export const OWN_TOPIC_ID = 'own';
+// Topic kind for the words behind the app's own labels. Always open, outside the topic chain.
+export const INTERFACE_KIND = 'interface';
 
 /** Merge one syllabus item with its native layer row (may be undefined). */
 export function mergeSyllabusItem(item, native) {
@@ -35,6 +37,9 @@ export function mergeSyllabusItem(item, native) {
     pitchCareful: n.pitch_careful || null,
     own: false,
     retired: item.content_status === 'retired',
+    podCandidate: !!item.phrase_of_day_candidate,
+    uiLabel: item.ui_label || null,
+    iface: false, // set by buildModel for items in the interface-words topic
   };
 }
 
@@ -64,6 +69,9 @@ export function mergeOwnItem(row, native) {
     own: true,
     retired: !!row.retired,
     createdAt: row.created_at,
+    podCandidate: false,
+    uiLabel: null,
+    iface: false,
   };
 }
 
@@ -80,12 +88,17 @@ export function buildModel(syllabus, nativeRows = [], ownRows = []) {
     title: t.title,
     order: t.order,
     status: t.status,
+    kind: t.kind || null,
     canDo: t.can_do || [],
     scenario: t.scenario,
     dialogues: (t.dialogues || []).map((d) => ({ ...d, native: nativeById.get(d.id) || null })),
     toneSet: t.tone_pairs && t.tone_pairs.length ? { id: `${t.id}-tones`, pairs: t.tone_pairs, native: nativeById.get(`${t.id}-tones`) || null } : null,
     itemIds: t.item_ids,
   }));
+  for (const t of topics) {
+    if (t.kind !== INTERFACE_KIND) continue;
+    for (const id of t.itemIds) if (byId.has(id)) byId.get(id).iface = true;
+  }
   return { items, byId, topics, tiers: syllabus.tiers, nativeById };
 }
 
@@ -108,13 +121,23 @@ export function availableSkills(item, bestBySkill = {}) {
 export function unlockedTopicIds(model, introducedIds) {
   const open = [];
   const ordered = [...model.topics].sort((a, b) => a.order - b.order);
-  for (const t of ordered) {
+  // The interface-words topic sits outside the chain: always open, never blocks the next topic.
+  const iface = ordered.filter((t) => t.kind === INTERFACE_KIND).map((t) => t.id);
+  for (const t of ordered.filter((x) => x.kind !== INTERFACE_KIND)) {
     if (t.status !== 'detailed') break; // outlines are not ready to learn
     open.push(t.id);
     const allIntroduced = t.itemIds.every((id) => introducedIds.has(id));
     if (!allIntroduced) break;
   }
-  return open;
+  return [...open, ...iface];
+}
+
+/** Topic ids in the learning chain only (no interface topic). */
+export function chainTopicIds(model, topicIds) {
+  return topicIds.filter((id) => {
+    const t = model.topics.find((x) => x.id === id);
+    return t && t.kind !== INTERFACE_KIND;
+  });
 }
 
 /** Recording requests for her, in priority order: current topics first, then the learner's own words. */

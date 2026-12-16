@@ -5,21 +5,34 @@ import * as ex from './exercises.js';
 import * as audio from '../audio.js';
 import * as sfx from '../sfx.js';
 import { state, stateMap, bestMap, recordAnswer, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
-import { buildSession, pickFinisher } from '../session.js';
-import { canNowLines } from '../progress.js';
+import { buildSession, pickFinisher, FOCUSES } from '../session.js';
+import { canNowLines, TIER_ORDER } from '../progress.js';
 import { SKILL_LABELS } from '../srs.js';
+import { chooseListeningFormat } from '../formats.js';
+import { labeler } from '../labelview.js';
 import { navigate } from '../router.js';
 
+// Daily 15 is always Mix. Practice by skill, topic or focus can take any focus.
 const MODES = {
   daily: { minutes: 15, maxNew: 5, title: 'Daily 15' },
   short: { minutes: 2, maxNew: 0, title: 'Two minutes' },
   skill: { minutes: 15, maxNew: 3, title: 'Practice' },
   topic: { minutes: 15, maxNew: 5, title: 'Practice' },
+  focus: { minutes: 15, maxNew: 5, title: 'Practice' },
+};
+
+const FOCUS_EN = { recap: 'Recap', mix: 'Mix', new: 'New', struggling: 'Struggling' };
+const EMPTY = {
+  recap: 'Nothing to recap here yet. Phrases appear here once you have met them.',
+  new: "Nothing new here right now. You've met every phrase that's open.",
+  struggling: 'Nothing is giving you trouble here at the moment.',
+  mix: 'Nothing to practise here yet.',
 };
 
 export function renderPractice(root, params) {
   const mode = MODES[params.mode] ? params.mode : 'daily';
   const cfg = MODES[mode];
+  const focus = mode === 'daily' || !FOCUSES.includes(params.focus) ? 'mix' : params.focus;
   const model = state.model;
   const topics = params.topic ? [params.topic] : openTopicIds();
   const skills = params.skill ? [params.skill] : null;
@@ -31,9 +44,12 @@ export function renderPractice(root, params) {
     topicIds: topics,
     includeOwn: !params.topic || params.topic === 'own',
     maxNew: cfg.maxNew,
+    balance: mode !== 'short',
+    focus: mode === 'short' ? 'recap' : focus,
   });
   if (params.topic === 'own') steps = steps.filter((s) => model.byId.get(s.itemId).own);
 
+  const initialSteps = steps.length;
   const started = Date.now();
   const limitMs = cfg.minutes * 60 * 1000;
   const used = new Set();
@@ -45,7 +61,14 @@ export function renderPractice(root, params) {
   const timeFill = h('div.time-fill');
   const stage = h('main.stage', { tabindex: '-1' });
   const closeBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'End session', onclick: () => finish() }, icon('close'));
-  const label = params.skill ? `${SKILL_LABELS[params.skill]} practice` : params.topic ? 'Topic practice' : cfg.title;
+  const L = labeler();
+  const topicTitle = params.topic && (model.topics.find((t) => t.id === params.topic) || {}).title;
+  const parts = [];
+  if (params.topic && params.topic !== 'own') parts.push(L(`topic:${params.topic}`, topicTitle || 'Topic'));
+  if (params.topic === 'own') parts.push('Your words');
+  if (params.skill) parts.push(L(`skill:${params.skill}`, SKILL_LABELS[params.skill]));
+  if (mode !== 'daily' && mode !== 'short' && focus !== 'mix') parts.push(L(`focus:${focus}`, FOCUS_EN[focus]));
+  const label = parts.length ? parts.flatMap((p, n) => (n ? [' · ', p] : [p])) : [cfg.title];
   root.replaceChildren(
     h('div.session', h('header.session-head', closeBtn, h('span.session-title', label), h('div.time-bar', { 'aria-hidden': 'true' }, timeFill)), stage)
   );
@@ -64,10 +87,17 @@ export function renderPractice(root, params) {
     return [...sameTopic, ...others];
   };
 
+  let wrapping = false;
   function next() {
     audio.stop();
     const timeUp = Date.now() - started >= limitMs;
-    if (timeUp || index >= steps.length) {
+    // Out of time: still recheck the new items from this session before finishing.
+    if (timeUp && !wrapping) {
+      wrapping = true;
+      steps = steps.slice(index).filter((st) => st.recheck);
+      index = 0;
+    }
+    if (index >= steps.length) {
       if (!finisherDone && answered > 0) {
         finisherDone = true;
         const fin = pickFinisher(model, stateMap(), bestMap(), used);
@@ -104,8 +134,12 @@ export function renderPractice(root, params) {
     if (step.kind === 'intro') return ex.intro(card, item, done);
     if (step.finisher) add(card, h('p.eyebrow.finisher', 'One to finish on'));
     switch (step.skill) {
-      case 'listening':
-        return ex.listening(card, item, done, { distractors: distractorsFor(item) });
+      case 'listening': {
+        // Finishers stay on the easiest format: sessions end on a win.
+        const st = stateMap().get(`${item.id}|listening`);
+        const format = step.finisher || step.isNew ? 'choice' : chooseListeningFormat(st ? st.stage : 0, item);
+        return ex.listening(card, item, done, { distractors: distractorsFor(item), format });
+      }
       case 'speaking':
         return ex.speaking(card, item, done);
       case 'typing':
@@ -131,7 +165,6 @@ export function renderPractice(root, params) {
     const after = bestMap();
     const lines = answered ? canNowLines(model, before, after, topics) : [];
     const bars = skillBars();
-    const TIER_ORDER = ['copper', 'bronze', 'silver', 'gold', 'platinum'];
     const tieredUp = Object.keys(bars).filter((s) => TIER_ORDER.indexOf(bars[s].tier) > TIER_ORDER.indexOf(tiersBefore[s]));
     if (tieredUp.length) sfx.tierUp();
     else if (answered) sfx.complete();
@@ -139,10 +172,10 @@ export function renderPractice(root, params) {
     stage.replaceChildren(
       h('section.card.summary',
         h('p.eyebrow', answered ? 'Session complete' : 'Nothing practised'),
-        answered ? h('h2', 'Nicely done.') : h('h2', steps.length ? 'See you next time.' : 'Nothing to practise here yet.'),
+        answered ? h('h2', 'Nicely done.') : h('h2', initialSteps ? 'See you next time.' : EMPTY[mode === 'short' ? 'recap' : focus]),
         lines.map((l) => h('p.can-now', l)),
-        changedSkills.length ? h('div.summary-bars', changedSkills.map((s) => tierBarView(SKILL_LABELS[s], bars[s]))) : null,
-        h('div.actions', button('Done', () => navigate('#/')))
+        changedSkills.length ? h('div.summary-bars', changedSkills.map((s) => tierBarView(L(`skill:${s}`, SKILL_LABELS[s]), bars[s], { english: SKILL_LABELS[s] }))) : null,
+        h('div.actions', button(L('action:done', 'Done'), () => navigate(params.topic ? `#/topic/${params.topic}` : '#/')))
       )
     );
     closeBtn.hidden = true;

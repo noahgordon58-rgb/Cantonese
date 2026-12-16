@@ -43,6 +43,10 @@ export function applyResult(prev, prevBest, result, now) {
   s.reps += 1;
   s.last = now;
   s.introduced = true;
+  // For the Struggling focus: what happened last time, and how many "close" results in a row.
+  s.lastResult = result;
+  s.closeRun = result === 'close' ? (s.closeRun || 0) + 1 : 0;
+  if (result === 'good') delete s.flagged;
 
   if (result === 'good') {
     if (isDue) {
@@ -72,4 +76,17 @@ export function urgency(state, now) {
   const interval = Math.max(INTERVAL_DAYS[state.stage] * DAY, 10 * 60 * 1000);
   const overdue = (now - state.due) / interval;
   return overdue + state.lapses * 0.3 + (state.stage <= 1 ? 0.5 : 0);
+}
+
+/**
+ * True if an item needs extra work in a skill: the last answer was a miss or a tone "close",
+ * or it was flagged
+ * (e.g. Valerie didn't understand the phrase of the day). Answering it right clears it.
+ */
+export function isStruggling(state, best = 0) {
+  if (!state) return false;
+  if (state.flagged) return true;
+  if (state.lastResult) return state.lastResult === 'again' || state.lastResult === 'close';
+  // Answers saved before 0.3.0 have no lastResult: fall back to "a miss it hasn't recovered from".
+  return (state.lapses || 0) > 0 && state.stage < (best || 0);
 }

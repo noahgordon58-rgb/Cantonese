@@ -6,7 +6,7 @@ let recording = false;
 
 /** True while her recording (or yours) is playing or the microphone is recording. Feedback sounds stay quiet then. */
 export function busy() {
-  return recording || !!(current && !current.paused);
+  return recording || !!(current && !current.paused) || !!currentSource;
 }
 
 export function audioContext() {
@@ -169,4 +169,43 @@ export function stop() {
     current.pause();
     current = null;
   }
+  if (currentSource) {
+    try {
+      currentSource.stop();
+    } catch {
+      /* already stopped */
+    }
+    currentSource = null;
+  }
+}
+
+let currentSource = null;
+
+/** Play part of a raw recording ({ samples, sampleRate }) from t0 to t1 seconds. */
+export function playPart(audioData, t0, t1) {
+  stop();
+  const ac = audioContext();
+  const from = Math.max(0, Math.floor(t0 * audioData.sampleRate));
+  const to = Math.min(audioData.samples.length, Math.ceil(t1 * audioData.sampleRate));
+  if (to - from < 10) return Promise.resolve();
+  const buf = ac.createBuffer(1, to - from, audioData.sampleRate);
+  const ch = buf.getChannelData(0);
+  ch.set(audioData.samples.subarray(from, to));
+  // Short fades so the cut doesn't click.
+  const fade = Math.min(Math.floor(audioData.sampleRate * 0.01), ch.length >> 2);
+  for (let i = 0; i < fade; i++) {
+    ch[i] *= i / fade;
+    ch[ch.length - 1 - i] *= i / fade;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.connect(ac.destination);
+  currentSource = src;
+  return new Promise((resolve) => {
+    src.onended = () => {
+      if (currentSource === src) currentSource = null;
+      resolve();
+    };
+    src.start();
+  });
 }

@@ -13,14 +13,21 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Her pitch line saved with each recording | Built, browser-tested | Measured on her phone from the raw microphone signal |
 | Intro card for each new phrase, with your sound-alike | Built, browser-tested | |
 | Listening: hear her, choose the meaning; slower and slowest playback (pitch kept) | Built, browser-tested | Opens once she has recorded |
+| Listening formats that harden: choose the English → arrange Cantonese word tiles → type it in Jyutping (0.3.0) | Built, unit- and browser-tested | Tiles need one character per syllable; otherwise choice or typing |
 | Speaking: say it from the English, see your pitch line against hers (or textbook tone shapes), then confirm the sounds yourself | Built, browser-tested with synthetic voices | Thresholds not tuned on real voices. "Sounds right" is self-marked |
 | Typing: English → Jyutping, checked automatically; right letters but wrong tones counts as "close" | Built, unit-tested | |
+| Typing shows exactly which syllable or tone number was wrong (0.3.0) | Built, unit- and browser-tested | |
+| Per-syllable tone feedback: ✓/✗ per syllable with a plain note; tap to hear that part (yours and hers) and retry it alone (0.3.0) | Built, tested on synthetic voices only | Syllable boundaries are estimates; particles not marked; untested on real voices |
 | Reading: see characters, say it, reveal, self-mark | Built | Opens per phrase once you can say it |
 | Writing: draw from memory on a grid, reveal, self-mark | Built | No stroke checking |
 | Daily 15: due reviews weighted to weak items, up to 5 new phrases, ends on a win | Built, unit- and browser-tested | |
 | Two-minute mode | Built | Reviews only |
 | Practice by skill or by topic | Built | |
-| Tier bar per skill (Copper to Platinum), never drops | Built, unit-tested | Counts syllabus phrases only |
+| Focus picker: Recap, Mix, New (max 10, each rechecked), Struggling; on Today and topic pages (0.3.0) | Built, unit- and browser-tested | |
+| Auto-balance of new phrases against review load, no visible counts (0.3.0) | Built, unit-tested | |
+| Phrase of the day for Valerie on both sides (0.3.0) | Built, browser-tested with a stand-in server | Needs `schema.sql` re-run for her side to see it |
+| Gradually-Cantonese labels: English → Jyutping → characters as each word is learnt; press and hold for English (0.3.0) | Built, unit- and browser-tested | 33 interface words await Valerie's check |
+| Tier bar per skill (Copper to Platinum), never drops; tier-up at about 90% (0.3.0) | Built, unit-tested | Counts syllabus phrases only; passed tiers locked in |
 | End-of-session "You can now…" lines, no counters | Built, browser-tested | |
 | Own words: add one, or import a list (paste or CSV), match to syllabus phrases | Built, browser-tested | Known words start as reviews spread over the coming days |
 | Check imported sound-alikes one by one (Yes, or type your own) | Built, browser-tested | |
@@ -30,5 +37,5 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Download a backup of all progress | Built, browser-tested | Fixed in 0.2.0 (it threw an error before) |
 | Warm parchment look, always light, with SVG artwork | Built, browser-tested at phone size | See DESIGN_SYSTEM.md. Not yet seen on the real phones |
 | Feedback sounds (tap, right, close, session end, tier-up) and Android vibration, with on/off switches under You | Built; switch browser-tested | Sound itself unheard: the test browser has no speakers. Muted during her recordings and the mic |
-| Dark mode, reduced motion, screen-reader labels | Built | Not audited with a screen reader |
-| Culture notes, phrase of the day, then-vs-now, speed ladder, request a phrase | Proposed | See ROADMAP.md |
+| Reduced motion, screen-reader labels (Cantonese labels carry hidden English) | Built | Not audited with a screen reader. Dark mode removed in 0.2.0 |
+| Culture notes, then-vs-now, speed ladder, request a phrase | Proposed | See ROADMAP.md |

@@ -28,12 +28,20 @@ Phone (PWA)                                    Supabase (free plan)
 | `src/session.js` | Builds Daily 15 / two-minute / targeted sessions | no |
 | `src/progress.js` | Tier bars, "you can now" lines | no |
 | `src/pitch.js` | YIN pitch tracking, DTW contour comparison | no |
-| `src/tones.js` | Jyutping parsing, tone shapes, typed-answer checking | no |
+| `src/tones.js` | Jyutping parsing, tone shapes, typed-answer checking and per-syllable diff | no |
+| `src/syllables.js` | Finds each syllable in a recording and judges its tone shape and height | no |
+| `src/formats.js` | Listening formats by stage; word tiles | no |
+| `src/labels.js` | Which form (English / Jyutping / characters) each interface label shows | no |
+| `src/labelview.js` | Renders labels; press-and-hold for English | yes |
+| `src/pod.js` | Phrase-of-the-day pick | no |
 | `src/wordlist.js` | Word list parsing (CSV, TSV, pasted) | no |
 | `src/speech.js` | Ties recording + pitch + reference together for tone feedback | yes |
 | `src/audio.js` | Microphone, raw capture, playback with pitch-preserving slow-down | yes |
 | `src/ui.js` | DOM helpers, Jyutping with tone glyphs, pitch chart, tier bar | yes |
 | `src/views/*` | Screens: learner, practice runner, exercises, import, her side | yes |
+| `tools/syllabus/` | Python that builds `content/syllabus.json` (`python3 tools/syllabus/build.py <out dir>`). Add content in `content.py`, append only: ids come from position | n/a |
+
+Database (0.3.0): new table `phrase_of_day` (learner_id, day) — members read, the learner writes. Progress `state` JSON gains `lastResult`, `closeRun` and `flagged` (additive; older rows still work).
 
 ## Data model (Supabase)
 
