@@ -7,6 +7,9 @@ import { route as addRoute, render, navigate, setFallback } from './router.js';
 import { renderToday, renderTopics, renderTopic, renderWords, renderYou, renderCheck } from './views/learner.js';
 import { renderPractice } from './views/practice.js';
 import { renderNativeHome, renderRecord } from './views/native.js';
+import { installTaps } from './sfx.js';
+
+installTaps();
 
 const root = document.getElementById('app');
 

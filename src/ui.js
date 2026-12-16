@@ -124,7 +124,7 @@ export function icon(name) {
 }
 
 export function button(label, onclick, { kind = 'primary', iconName = null, disabled = false, ariaLabel = null, type = 'button' } = {}) {
-  return h(`button.btn.btn-${kind}`, { onclick, disabled, 'aria-label': ariaLabel, type }, iconName ? icon(iconName) : null, label ? h('span', label) : null);
+  return h(`button.btn.btn-${kind}${iconName ? `.i-${iconName}` : ''}`, { onclick, disabled, 'aria-label': ariaLabel, type }, iconName ? icon(iconName) : null, label ? h('span', label) : null);
 }
 
 export function draftBadge(item) {

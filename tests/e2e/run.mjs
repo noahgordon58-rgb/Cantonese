@@ -415,6 +415,19 @@ try {
     await page.click('.topic-card >> nth=0');
     await page.waitForSelector('text=What this topic gives you');
     await shot(page, '61-topic');
+
+    // You page: sound switch remembers its setting; backup download works.
+    await page.goto('http://localhost:5173/#/you');
+    await page.waitForSelector('button.toggle:has-text("Sounds")');
+    await shot(page, '70-you');
+    const soundBtn = page.locator('button.toggle:has-text("Sounds")');
+    const was = await soundBtn.getAttribute('aria-pressed');
+    await soundBtn.click();
+    const stored = await page.evaluate(() => localStorage.getItem('cz-sound'));
+    check('sound switch turns sounds off and remembers it', was === 'true' && (await soundBtn.getAttribute('aria-pressed')) === 'false' && stored === 'off');
+    await soundBtn.click();
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('text=Download a backup')]);
+    check('backup download starts', /cantonese-progress-/.test(download.suggestedFilename()), download.suggestedFilename());
     check('no errors on the learner side', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|fetch/.test(e)).length === 0, page.errors.join(' | '));
     await ctx.close();
   }

@@ -3,16 +3,16 @@
 // falling back to the cached copy when offline. Supabase requests are never cached here.
 // Progress is never stored in these caches, so clearing them can't lose progress.
 
-const VERSION = '0.1.1';
+const VERSION = '0.2.0';
 const SHELL_CACHE = `cz-shell-${VERSION}`;
 const KEEP = new Set([SHELL_CACHE, 'cz-audio-v1']);
 const SHELL = [
   './',
   'index.html',
-  'styles.css?v=0.1.1',
-  'config.js?v=0.1.1',
+  'styles.css?v=0.2.0',
+  'config.js?v=0.2.0',
   'vendor/supabase.js',
-  'src/app.js?v=0.1.1',
+  'src/app.js?v=0.2.0',
   'src/api.js',
   'src/audio.js',
   'src/content.js',
@@ -21,6 +21,7 @@ const SHELL = [
   'src/router.js',
   'src/session.js',
   'src/speech.js',
+  'src/sfx.js',
   'src/srs.js',
   'src/store.js',
   'src/tones.js',
@@ -33,6 +34,16 @@ const SHELL = [
   'src/views/practice.js',
   'content/syllabus.json',
   'manifest.webmanifest',
+  'art/bamboo.svg',
+  'art/cloud.svg',
+  'art/corner-bl.svg',
+  'art/corner-br.svg',
+  'art/corner-tl.svg',
+  'art/corner-tr.svg',
+  'art/curl.svg',
+  'art/dragon.svg',
+  'art/landscape.svg',
+  'art/plum.svg',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

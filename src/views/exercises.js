@@ -3,6 +3,7 @@
 
 import { h, button, jyutping, pitchChart, draftBadge, icon, toast, add } from '../ui.js';
 import * as audio from '../audio.js';
+import * as sfx from '../sfx.js';
 import { audioBlob } from '../api.js';
 import { state, setSoundalike } from '../store.js';
 import { assessAttempt } from '../speech.js';
@@ -11,7 +12,7 @@ import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
 // ---- Shared pieces -------------------------------------------------------------
 
 /** Play buttons for her recording: normal, slower, slowest. */
-export function listenControls(item, { autoplay = false, kind = 'natural' } = {}) {
+export function listenControls(item, { autoplay = false, autoplayDelay = 250, kind = 'natural' } = {}) {
   const path = kind === 'careful' ? item.audioCareful || item.audioNatural : item.audioNatural || item.audioCareful;
   if (!path) return null;
   const wrap = h('div.listen-row');
@@ -31,7 +32,7 @@ export function listenControls(item, { autoplay = false, kind = 'natural' } = {}
   const slow = button('Slower', (e) => playAt(0.75, e.currentTarget), { kind: 'ghost', iconName: 'slow' });
   const slowest = button('Slowest', (e) => playAt(0.5, e.currentTarget), { kind: 'ghost' });
   add(wrap, main, slow, slowest);
-  if (autoplay) setTimeout(() => main.click(), 250);
+  if (autoplay) setTimeout(() => main.click(), autoplayDelay);
   return wrap;
 }
 
@@ -51,7 +52,10 @@ function soundalikeLine(item) {
 }
 
 function selfRate(onRate, { yes = 'I got it', no = 'Not yet' } = {}) {
-  return h('div.actions', button(no, () => onRate('again'), { kind: 'secondary' }), button(yes, () => onRate('good')));
+  return h('div.actions', button(no, () => onRate('again'), { kind: 'secondary' }), button(yes, () => {
+    sfx.good();
+    onRate('good');
+  }, { kind: 'primary' }));
 }
 
 // ---- Intro ---------------------------------------------------------------------
@@ -94,6 +98,7 @@ export function listening(el, item, done, { distractors }) {
           if (answered) return;
           answered = true;
           const right = opt.id === item.id;
+          if (right) sfx.good();
           e.currentTarget.classList.add(right ? 'right' : 'wrong');
           list.querySelectorAll('.option').forEach((b, n) => options[n].id === item.id && b.classList.add('right'));
           reveal.hidden = false;
@@ -164,6 +169,8 @@ export function speaking(el, item, done) {
       add(result, pitchChart(a.reference, a.attempt, { referenceLabel: a.source === 'her' ? 'Hers' : 'Textbook tones' }));
     }
     add(result, h('p.verdict', verdictText(a, item)));
+    if (a && a.verdict === 'perfect') sfx.good();
+    else if (a && a.verdict === 'close') sfx.close();
     const plays = h('div.listen-row');
     if (attemptBlob) add(plays, button('Yours', () => audio.play(attemptBlob), { kind: 'ghost', iconName: 'play' }));
     const hers = listenControls(item);
@@ -286,10 +293,12 @@ export function typing(el, item, done) {
       checkBtn.remove();
       const verdict = checkTyped(input.value, [item.jyutping, item.jyutpingCasual]);
       const result = verdict === 'exact' ? 'good' : verdict === 'tones' ? 'close' : 'again';
+      if (result === 'good') sfx.good();
+      else if (result === 'close') sfx.close();
       add(out, 
         h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'Sounds right; check the tone numbers.' : 'Not quite. Here it is:'),
         itemFace(item, { showEnglish: false }),
-        listenControls(item, { autoplay: true }),
+        listenControls(item, { autoplay: true, autoplayDelay: result === 'again' ? 250 : 900 }),
         h('div.actions', button('Continue', () => done(result, { typed: input.value, verdict })))
       );
     },

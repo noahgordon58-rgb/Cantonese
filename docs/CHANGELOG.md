@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (16 December 2026)
+
+- New look: warm parchment, from Noah's reference. Cream paper background, red buttons with gold cloud-scroll ends, green Play and record buttons, fretwork corners on cards, serif headings and Song-style characters for large Chinese text. Hand-drawn SVG artwork: misty hills with a pagoda, a gold cloud, plum blossom, bamboo on her side, and a red dragon on the sign-in screen (about 9 KB in all).
+- Always light: the dark theme that followed the phone's setting is gone.
+- Feedback sounds (synthesised, no files): a soft tap on buttons, a two-note chime for right or "perfect", a single gentler note for "close", a short run at the end of a session and a fuller one when a skill reaches a new tier. Nothing plays for a miss. Sounds are muted while her recording plays or the mic records, and any chime still ringing fades out when her recording starts. Light vibration on Android. Both can be switched off under You.
+- Fix: "Download a backup" under You threw an error instead of downloading.
+- Browser test now checks the You screen, the sound switch and the backup download (28 checks).
+
 ## 0.1.1 (16 December 2026)
 
 - New "Check your sound-alikes" screen (Words tab): imported words one at a time, confirm the spelling or type your own. Imported words are marked unchecked until then.

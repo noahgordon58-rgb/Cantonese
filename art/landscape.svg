@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice">
+  <!-- Misty mountains with a pagoda, ink-wash style -->
+  <defs>
+    <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9bfa6"/><stop offset="1" stop-color="#b9bfa6" stop-opacity="0"/></linearGradient>
+    <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f9a7e"/><stop offset="1" stop-color="#8f9a7e" stop-opacity="0"/></linearGradient>
+    <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7c62"/><stop offset=".8" stop-color="#e9dcc0" stop-opacity=".2"/></linearGradient>
+  </defs>
+  <path d="M0 120 C40 100 60 80 90 92 C120 104 140 60 175 70 C210 80 230 110 260 96 C300 78 320 50 360 66 C380 74 392 86 400 90 V200 H0Z" fill="url(#m1)" opacity=".7"/>
+  <path d="M0 150 C30 136 52 118 80 124 C104 130 120 110 150 116 C186 124 200 150 236 140 C270 130 296 112 330 122 C360 132 380 146 400 140 V200 H0Z" fill="url(#m2)" opacity=".75"/>
+  <path d="M-10 200 C20 176 40 150 70 146 C94 143 104 128 120 124 C138 120 150 140 170 160 C186 176 200 186 230 200Z" fill="url(#m3)" opacity=".8"/>
+  <!-- Pagoda on the near peak -->
+  <g transform="translate(108 76)" fill="#5d4a3a">
+    <rect x="9" y="38" width="10" height="12"/>
+    <path d="M-2 40 Q14 33 30 40 L27 42 Q14 37 1 42Z"/>
+    <rect x="10" y="26" width="8" height="12"/>
+    <path d="M0 28 Q14 21 28 28 L25 30 Q14 25 3 30Z"/>
+    <rect x="11" y="15" width="6" height="11"/>
+    <path d="M2 17 Q14 10 26 17 L23 19 Q14 14 5 19Z"/>
+    <path d="M13.2 2 h1.6 v13 h-1.6z"/>
+  </g>
+  <g fill="none" stroke="#c9a35b" stroke-width="1.4" stroke-linecap="round" opacity=".7">
+    <path d="M200 60 H290 c8 0 12-5 12-10 0-5-4-8-8-8-4 0-7 3-7 6"/>
+    <path d="M230 68 H330"/>
+  </g>
+</svg>

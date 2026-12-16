@@ -3,6 +3,7 @@
 import { h, button, icon, tierBar as tierBarView, add } from '../ui.js';
 import * as ex from './exercises.js';
 import * as audio from '../audio.js';
+import * as sfx from '../sfx.js';
 import { state, stateMap, bestMap, recordAnswer, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
 import { buildSession, pickFinisher } from '../session.js';
 import { canNowLines } from '../progress.js';
@@ -23,6 +24,7 @@ export function renderPractice(root, params) {
   const topics = params.topic ? [params.topic] : openTopicIds();
   const skills = params.skill ? [params.skill] : null;
   const before = bestMap();
+  const tiersBefore = Object.fromEntries(Object.entries(skillBars()).map(([s, b]) => [s, b.tier]));
   let steps = buildSession(model, stateMap(), before, {
     now: Date.now(),
     skills,
@@ -129,6 +131,10 @@ export function renderPractice(root, params) {
     const after = bestMap();
     const lines = answered ? canNowLines(model, before, after, topics) : [];
     const bars = skillBars();
+    const TIER_ORDER = ['copper', 'bronze', 'silver', 'gold', 'platinum'];
+    const tieredUp = Object.keys(bars).filter((s) => TIER_ORDER.indexOf(bars[s].tier) > TIER_ORDER.indexOf(tiersBefore[s]));
+    if (tieredUp.length) sfx.tierUp();
+    else if (answered) sfx.complete();
     const changedSkills = Object.keys(bars).filter((s) => [...after].some(([k, v]) => k.endsWith(`|${s}`) && v > (before.get(k) || 0)));
     stage.replaceChildren(
       h('section.card.summary',
