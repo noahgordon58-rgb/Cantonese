@@ -395,8 +395,15 @@ export function introducedIds() {
   return s;
 }
 
+/** Item ids reviewed at least once in a session (seeded known words alone don't count). */
+export function practisedIds() {
+  const s = new Set();
+  for (const [k, v] of state.progress) if ((v.best || 0) > 0 || (v.state && v.state.reps > 0)) s.add(k.split('|')[0]);
+  return s;
+}
+
 export function openTopicIds() {
-  return unlockedTopicIds(state.model, introducedIds());
+  return unlockedTopicIds(state.model, introducedIds(), practisedIds());
 }
 
 /** Tier bar per skill, held at its high-water mark so the shown % never drops. */

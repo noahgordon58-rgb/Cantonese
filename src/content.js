@@ -117,8 +117,12 @@ export function availableSkills(item, bestBySkill = {}) {
 /**
  * Topics the learner can see. Topics unlock in order: the next one opens once every
  * item in all earlier topics has been introduced. Future topics stay hidden.
+ * A topic the learner has already practised in always stays visible, even if a reordered
+ * syllabus puts a new topic before it (17 Dec 2026 level rework). practisedIds: items actually
+ * reviewed in a session; words seeded as already known from an import don't count, so knowing
+ * one word from a later topic doesn't reveal it.
  */
-export function unlockedTopicIds(model, introducedIds) {
+export function unlockedTopicIds(model, introducedIds, practisedIds = introducedIds) {
   const open = [];
   const ordered = [...model.topics].sort((a, b) => a.order - b.order);
   // The interface-words topic sits outside the chain: always open, never blocks the next topic.
@@ -128,6 +132,10 @@ export function unlockedTopicIds(model, introducedIds) {
     open.push(t.id);
     const allIntroduced = t.itemIds.every((id) => introducedIds.has(id));
     if (!allIntroduced) break;
+  }
+  for (const t of ordered) {
+    if (t.kind === INTERFACE_KIND || t.status !== 'detailed' || open.includes(t.id)) continue;
+    if (t.itemIds.some((id) => practisedIds.has(id))) open.push(t.id);
   }
   return [...open, ...iface];
 }

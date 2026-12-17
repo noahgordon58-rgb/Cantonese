@@ -13,6 +13,18 @@
 
 Tier-up at 90%; listening formats that harden; focus picker; auto-balanced new items; phrase of the day for Valerie; gradually-Cantonese interface; per-syllable tone and typing feedback. See CHANGELOG.md.
 
+## Done in 0.4.0 (17 Dec 2026)
+
+Levels reworked as a frequency ladder to 98% coverage; first batch of 159 Copper core-word items. See LEVEL_PLAN.md.
+
+## Content plan (from 0.4.0)
+
+1. **Copper to 665 items:** about 370 more, mostly set phrases and the rest of Copper's 400 words. Valerie checks Copper first.
+2. **Bronze:** write t17, t20, t44 to t48; frequency words 400 to 1,200.
+3. Silver, Gold, Platinum in frequency order, batches of about 200, always ahead of where Noah is.
+4. Get the Cifu lexicon into the build (GPL v3: used to rank words, not shipped).
+5. **Measure real coverage** on Valerie's monthly unscripted recordings once transcribed (idea, not built).
+
 ## Next (to do once 0.1 is in use)
 
 1. **Tune tone feedback on real voices**, whole-phrase and per syllable (rules in `src/syllables.js`). Collect a week of attempts (the history table stores the tone distance), compare with her judgement, adjust thresholds in `src/pitch.js`.

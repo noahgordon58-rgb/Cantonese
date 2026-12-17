@@ -18,8 +18,11 @@ const NOW = 1_800_000_000_000;
 
 // ---- Tier-up at 90%
 
+// A copy of the syllabus whose tiers have no planned size, so a bar counts written items only.
+const unplanned = { ...syllabus, tiers: syllabus.tiers.map((t) => ({ ...t, plan_items: 0 })) };
+
 test('tier moves up at about 90% of its phrases, and the bar reads full at that point', () => {
-  const model = buildModel(syllabus);
+  const model = buildModel(unplanned);
   const copper = model.items.filter((i) => i.tier === 'copper' && !i.iface && !i.own);
   const best = new Map();
   const n = Math.ceil(copper.length * 0.85);
@@ -30,6 +33,22 @@ test('tier moves up at about 90% of its phrases, and the bar reads full at that 
   copper.slice(0, Math.ceil(copper.length * TIER_UP_AT)).forEach((i) => best.set(`${i.id}|speaking`, 5));
   bar = tierBar(model, 'speaking', best);
   assert.equal(bar.tier, 'bronze');
+});
+
+test('tier bars count against the planned tier size, so new content never lowers them', () => {
+  const model = buildModel(syllabus);
+  const copperPlan = syllabus.tiers.find((t) => t.id === 'copper').plan_items;
+  const copper = model.items.filter((i) => i.tier === 'copper' && !i.iface && !i.own && !i.retired);
+  assert.ok(copperPlan >= copper.length, 'plan covers what is written');
+  const best = new Map();
+  copper.forEach((i) => best.set(`${i.id}|speaking`, 5));
+  const bar = tierBar(model, 'speaking', best);
+  assert.equal(bar.tier, 'copper', 'cannot finish Copper before its content is written');
+  assert.ok(Math.abs(bar.raw - (copper.length / copperPlan) * 100) < 1e-9, `${bar.raw}`);
+  // Writing ten more Copper items leaves the bar exactly where it was.
+  const extra = Array.from({ length: 10 }, (_, n) => ({ ...syllabus.items[0], id: `zz-${n}` }));
+  const after = tierBar(buildModel({ ...syllabus, items: [...syllabus.items, ...extra] }), 'speaking', best);
+  assert.equal(after.raw, bar.raw);
 });
 
 test('a tier once shown complete stays complete', () => {
@@ -47,12 +66,12 @@ test('interface words are not in the tier bars', () => {
 
 // ---- Interface topic and ids
 
-test('interface topic: 33 new items with permanent ids, every label key backed', () => {
+test('interface topic: items with permanent ids, every label key backed', () => {
   const model = buildModel(syllabus);
   const ui = model.topics.find((t) => t.id === 'ui');
   assert.equal(ui.kind, 'interface');
   assert.equal(ui.itemIds[0], 'ui-001');
-  assert.equal(ui.itemIds.length, 33);
+  assert.equal(ui.itemIds.length, 39);
   const idx = labelIndex(model);
   for (const key of Object.keys(LABELS)) assert.ok(idx.has(key), key);
   for (const t of model.topics.filter((x) => x.status === 'detailed')) assert.ok(idx.has(`topic:${t.id}`), t.id);

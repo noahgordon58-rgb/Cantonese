@@ -38,7 +38,21 @@ This is a deliberately simple Leitner-style scheduler. It is easy to reason abou
 
 - Each item and skill keeps its **best stage ever**; it never goes down.
 - An item counts fully once its best stage reaches 5 (survived a gap of about a month). Mastery = best stage ÷ 5, capped at 1.
-- **Tier bar per skill:** progress towards tier-up, where tier-up = about **90%** of the tier's syllabus phrases mastered in that skill (bar = share mastered ÷ 0.9, capped at 100%). Copper has 129 phrases, Bronze 73, Silver 46, Gold 26, Platinum 8 (outlines included). Once a tier is passed it is stored as complete and never comes back, even if phrases are added to it later. Interface words (below) are not counted.
+- **Tier bar per skill:** progress towards tier-up, where tier-up = about **90%** of the tier's planned items mastered in that skill (bar = share mastered ÷ 0.9, capped at 100%). The share is counted against the tier's **planned size** (`plan_items` in the syllabus), not the items written so far, so new content never lowers a bar (0.4.0). Once a tier is passed it is stored as complete and never comes back. Interface words (below) are not counted.
+
+## Levels (0.4.0, approved by Noah 17 Dec 2026)
+
+Each level is a step on a word-frequency ladder. Coverage = share of running words in everyday spontaneous Hong Kong conversation that the learner knows. Full reasoning and sources: LEVEL_PLAN.md.
+
+| Level | Words by the end | Planned items (words + phrases + patterns) | Coverage | Basis |
+|---|---|---|---|---|
+| Copper | 400 | 665 | about 80% | measured (HKCanCor) |
+| Bronze | 1,200 | 1,225 | about 88% | measured (HKCanCor) |
+| Silver | 2,500 | 1,935 | about 93 to 95% | partly measured |
+| Gold | 5,000 | 3,340 | about 97% | estimate |
+| Platinum | 9,000 | 5,035 | about 98% | estimate |
+
+Written so far (0.4.0): Copper 298 items, Bronze 72, Silver 37, Gold 26, Platinum 8. New content is chosen in frequency order (HKCanCor now, Cifu once available), each word inside a natural sentence, placed in a topic or the tier's Core words strand, and checked by Valerie, whose version always wins over textbooks and frequency lists. Notebook words that exactly match a syllabus item are credited to it on import.
 - Your own words are not in the tier bars (otherwise importing 400 words would shrink every bar). They have their own "Your words" bar on the Topics tab. *Decision taken by Claude on 15 Dec; open for Noah to change.*
 - Every displayed percentage is held at its high-water mark, so it never drops even if content is added.
 - After each session: up to three plain-English lines ("You can now say …", "You can now catch … when she says it") built from items that reached stage 1 in that session. If none, the topic's next can-do goal.
@@ -80,7 +94,7 @@ Each interface label is a syllabus item (topic `ui`, plus `t08-007` 屋企人 fo
 
 ## Topics
 
-Topics unlock in order: the next one opens when every item in the current one has been introduced. Only reached topics are visible. Outline topics (17–37) never unlock until they are written in full.
+Topics unlock in the syllabus learning order (`TOPIC_ORDER`): the next one opens when every item in the current one has been introduced. Only reached topics are visible, plus any topic already practised in (so reordering never hides a topic in progress). Outline topics never unlock until they are written in full.
 
 ## Your own words
 

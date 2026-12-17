@@ -1,6 +1,12 @@
 import json, csv, re, sys
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import TIERS, TOPICS
+from content import TIERS, TOPICS, TOPIC_ORDER
+
+# Learning order comes from TOPIC_ORDER; every topic must appear exactly once.
+_by_id = {t["id"]: t for t in TOPICS}
+assert sorted(TOPIC_ORDER) == sorted(_by_id), (set(TOPIC_ORDER) ^ set(_by_id))
+assert len(set(TOPIC_ORDER)) == len(TOPIC_ORDER)
+TOPICS = [_by_id[i] for i in TOPIC_ORDER]
 
 OUT = sys.argv[1]
 items_out, topics_out = [], []
@@ -13,7 +19,7 @@ for order, t in enumerate(TOPICS, 1):
         ids.append(iid)
         items_out.append({
             "id": iid, "topic_id": t["id"], "tier": t["tier"], "order_in_topic": n,
-            "type": ex.get("type", "phrase"),
+            "type": ex.get("type", "phrase"), "focus_word": ex.get("focus"),
             "hanzi": zh, "jyutping": jp, "jyutping_casual": ex.get("casual"),
             "english": en, "literal": ex.get("lit"), "usage_note": note or None,
             "phrase_of_day_candidate": bool(ex.get("try_on_her")),
@@ -33,8 +39,8 @@ for order, t in enumerate(TOPICS, 1):
 
 syllabus = {
     "schema_version": 1,
-    "content_version": "0.2.0",
-    "generated": "2026-12-16",
+    "content_version": "0.3.0",
+    "generated": "2026-12-17",
     "language": {"code": "yue-Hant-HK", "variety": "Hong Kong Cantonese", "script": "Traditional characters", "romanisation": "Jyutping (LSHK)"},
     "rules": {
         "ids_are_permanent": "Item and topic ids are never reused or renumbered. Progress is stored against ids, so new content gets new ids and retired content is marked retired, never deleted.",

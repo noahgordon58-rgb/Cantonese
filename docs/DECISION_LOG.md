@@ -2,6 +2,13 @@
 
 Newest first. "Noah" = owner decision. "Claude" = routine decision made during development, open to change.
 
+## 17 December 2026 (0.4.0)
+
+- **Noah:** Rework the levels before building the Vocab section. Platinum = about 98% coverage of natural spoken Hong Kong Cantonese. Approved: Copper 400 / Bronze 1,200 / Silver 2,500 / Gold 5,000 / Platinum 9,000 words, plus about 3,050 set phrases and 150 patterns; topic moves t14 to Copper, t17 and t20 to Bronze; new topics; tier bars count against planned tier size. (Alternatives offered: 2,500 at end of Gold; Platinum at 10,000.)
+- **Noah:** How courses teach Cantonese is the default baseline; Valerie's corrections always override.
+- **Claude:** 2,500 words at end of Silver rather than Gold, because that's roughly where everyday talk passes the 95% listening threshold. 9,000 for 98% is an estimate: no Cantonese coverage study exists; reasoning in LEVEL_PLAN.md.
+- **Claude:** first Copper batch drawn from HKCanCor frequencies (Cifu not reachable from the build environment yet). Topics already practised stay visible after reordering; seeded known words don't count as practised.
+
 ## 16 December 2026 (0.3.0)
 
 - **Noah:** Tier-up at about 90% of a tier, not 100%. New phrases and topics never wait for a tier-up.

@@ -4,6 +4,10 @@
 
 ## Not yet verified
 
+- **Level coverage figures for Gold and Platinum are estimates.** No published study gives Cantonese coverage figures; Copper and Bronze are measured on HKCanCor, a small late-1990s corpus (about 150,000 words). See LEVEL_PLAN.md.
+- **159 new Copper items (t38 to t43) and 6 interface words are drafts** for Valerie. Three carry questions (後尾 tone, 支/枝筆, 傻瓜).
+- **Tiers can't be completed until their content is written** (bars count against planned size). Copper has 298 of 665 planned items.
+
 - **Not tried on the real phones** (Noah's Android, her iPhone) or against the real Supabase project. The database rules (`schema.sql`) have not been run on Supabase yet; the browser test uses a stand-in that mimics them.
 - **Supabase dashboard steps in README** are written from current documentation and memory of the dashboard; menu names may differ slightly.
 - **Tone thresholds** (perfect below 1.5 semitones, close below 3.0) are set from synthetic voices. Real voices, background noise and phone microphones will behave differently. Tune after a week of use.
