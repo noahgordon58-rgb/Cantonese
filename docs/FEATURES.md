@@ -43,3 +43,7 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Feedback sounds (tap, right, close, session end, tier-up) and Android vibration, with on/off switches under You | Built; switch browser-tested | Sound itself unheard: the test browser has no speakers. Muted during her recordings and the mic |
 | Reduced motion, screen-reader labels (Cantonese labels carry hidden English) | Built | Not audited with a screen reader. Dark mode removed in 0.2.0 |
 | Culture notes, then-vs-now, speed ladder, request a phrase | Proposed | See ROADMAP.md |
+| Daily 15 as one card per phrase, alternating hearing and saying; reading, typing and writing as optional practice (0.5.0) | Built, unit- and browser-tested, simulated over a year | |
+| "Still know it?" for notebook words (0.5.0) | Built, unit- and browser-tested | |
+| Valerie fixes word orders (how she'd say it + note), word meanings and sentences; her version wins (0.5.0) | Built, unit- and browser-tested with a stand-in server | Needs `schema.sql` re-run for word-order fixes |
+| Warning when a save to the phone fails (0.5.0) | Built, not triggered in tests | |

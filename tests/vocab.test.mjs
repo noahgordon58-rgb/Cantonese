@@ -151,3 +151,32 @@ test('her correction re-tiles the sentence so it can still be built', () => {
   assert.deepEqual(it.tiles.map((t) => t.h), ['我', '同', '你', '去']);
   assert.equal(it.orders.length, 1);
 });
+
+// ---- 0.5.0: her fixes
+
+import { segmentByTiles } from '../src/vocab.js';
+import { charReadings, guessJyutping } from '../src/content.js';
+
+test('her fix: same words in another order are recognised as an order', () => {
+  const tiles = [{ h: '我', j: 'ngo5' }, { h: '聽日', j: 'ting1 jat6' }, { h: '返工', j: 'faan1 gung1' }];
+  assert.deepEqual(segmentByTiles('聽日我返工。', tiles), ['聽日', '我', '返工']);
+  assert.equal(segmentByTiles('我聽日唔返工', tiles), null, 'other words: a sentence fix, not an order');
+  assert.equal(segmentByTiles('我返工', tiles), null, 'missing words');
+});
+
+test('her characters without Jyutping get Jyutping from the syllabus readings', () => {
+  const readings = charReadings(syllabus);
+  assert.equal(guessJyutping('我食咗飯', readings), 'ngo5 sik6 zo2 faan6');
+  assert.equal(guessJyutping('我𠝹', readings), null, 'unknown character: no guess');
+  const model = buildModel(syllabus, [{ item_id: 't62-005', hanzi_override: '聽日我返工。' }]);
+  const it = model.byId.get('t62-005');
+  assert.equal(it.jyutping, 'ting1 jat6 ngo5 faan1 gung1');
+  assert.ok(it.tiles.length >= 2);
+});
+
+test('her word-meaning fix wins in the glossary', () => {
+  const word = Object.keys(syllabus.glossary)[5];
+  const model = buildModel(syllabus, [{ item_id: `g:${word}`, english_override: 'her meaning', note: 'her note' }]);
+  assert.equal(model.glossary[word], 'her meaning');
+  assert.equal(model.glossaryNotes[word], 'her note');
+});

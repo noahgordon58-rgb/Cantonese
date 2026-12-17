@@ -29,6 +29,11 @@ function shell(active, tabs) {
 }
 
 function statusBanner() {
+  if (store.state.storageError) {
+    return h('div.banner.banner-error', { role: 'alert' }, store.state.storageError === 'full'
+      ? "This phone's storage for the app is full, so new answers may not be kept if the app closes. Stay online so they reach the server, and tell Claude."
+      : "The app couldn't save to this phone just now. Stay online so your answers reach the server.");
+  }
   if (!store.state.online) return h('div.banner', 'Offline. Everything you do is saved on this phone and syncs later.');
   return null;
 }
@@ -137,7 +142,14 @@ async function boot() {
   setupRoutes();
   // Re-render overview screens when a sync brings new data. Screens with forms or a session in
   // progress keep their own state and are left alone.
+  let storageWarned = null;
   store.onChange(() => {
+    // A failed save to the phone is shown wherever he is, even mid-session.
+    if (store.state.storageError && storageWarned !== store.state.storageError) {
+      storageWarned = store.state.storageError;
+      toast("Couldn't save to this phone. Stay online so your answers reach the server.", { kind: 'error', ms: 8000 });
+    }
+    if (!store.state.storageError) storageWarned = null;
     const p = location.hash || '#/';
     if (['#/', '#', '#/topics', '#/you', '#/vocab'].includes(p) && store.state.member) {
       const scrollY = window.scrollY;

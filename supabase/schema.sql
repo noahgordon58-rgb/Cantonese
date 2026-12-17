@@ -232,6 +232,13 @@ create table if not exists public.word_orders (
   updated_at timestamptz not null default now()
 );
 alter table public.word_orders enable row level security;
+-- 0.5.0: her fix when an order isn't natural (how she'd say it, and an optional note),
+-- and orders she adds herself.
+alter table public.word_orders add column if not exists fix_text text;
+alter table public.word_orders add column if not exists note text;
+alter table public.word_orders drop constraint if exists word_orders_source_check;
+alter table public.word_orders add constraint word_orders_source_check
+  check (source in ('syllabus', 'learner', 'native'));
 drop policy if exists "members read word orders" on public.word_orders;
 create policy "members read word orders" on public.word_orders
   for select to authenticated using (public.is_member());

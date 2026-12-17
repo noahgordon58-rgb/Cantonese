@@ -2,6 +2,15 @@
 
 Newest first. "Noah" = owner decision. "Claude" = routine decision made during development, open to change.
 
+## 17 December 2026 (0.5.0, audit)
+
+- **Noah:** Daily reviews cover listening and speaking only; each phrase is one card that alternates between them. Reading, typing and writing stay as optional practice. Goal: conversational fluency in about 18 months.
+- **Noah:** his own words get "Still know it?": yes passes the review instantly, no puts it into normal practice ("some words I have no need to practise").
+- **Noah:** tone "close" counts, more slowly; "couldn't hear" isn't graded until the check is tuned on Valerie's real recordings.
+- **Noah:** Valerie can write how to fix anything she says isn't natural: word orders, phrases and words.
+- **Noah:** move progress storage off localStorage later (before Silver), not now. Slow bars are fine. Computer-voice fallback for phrases she hasn't recorded: price and test first. Valerie plans about 5 minutes of recording a day.
+- **Claude:** the card's schedule is the existing speaking state (no data migration). "Close" returns after half the usual gap. First "yes" on a known word jumps to stage 4. Her fix that reuses the same words becomes an accepted order; otherwise it becomes a correction of the sentence. Notebook word 非常大 left as written (it's his own word, correct but formal); Valerie can correct it from her list.
+
 ## 17 December 2026 (0.4.0)
 
 - **Noah:** Rework the levels before building the Vocab section. Platinum = about 98% coverage of natural spoken Hong Kong Cantonese. Approved: Copper 400 / Bronze 1,200 / Silver 2,500 / Gold 5,000 / Platinum 9,000 words, plus about 3,050 set phrases and 150 patterns; topic moves t14 to Copper, t17 and t20 to Bronze; new topics; tier bars count against planned tier size. (Alternatives offered: 2,500 at end of Gold; Platinum at 10,000.)

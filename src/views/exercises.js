@@ -5,7 +5,7 @@ import { h, button, jyutping, pitchChart, draftBadge, icon, toast, add } from '.
 import * as audio from '../audio.js';
 import * as sfx from '../sfx.js';
 import { audioBlob } from '../api.js';
-import { state, setSoundalike } from '../store.js';
+import { state, setSoundalike, logUngraded } from '../store.js';
 import { assessAttempt, assessSyllable, herSyllables } from '../speech.js';
 import { checkTyped, diffTyped, parseJyutping, TONE_NAMES } from '../tones.js';
 import { tileBank, checkTiles } from '../formats.js';
@@ -83,6 +83,30 @@ export function intro(el, item, done) {
       setSoundalike(item.id, input.value);
       done(null);
     }))
+  );
+}
+
+// ---- Still know it? (words he already knew) ----------------------------------------
+
+export function knownCheck(el, item, answer) {
+  const reveal = h('div.reveal', { hidden: true }, itemFace(item, { showEnglish: false }), soundalikeLine(item), listenControls(item));
+  const showBtn = button('Show me', () => {
+    reveal.hidden = false;
+    showBtn.remove();
+  }, { kind: 'link' });
+  add(el,
+    h('p.eyebrow', item.own ? 'One of your words' : 'A word you knew'),
+    h('p.prompt', item.english),
+    h('p.prompt-small', 'Still know it?'),
+    reveal,
+    showBtn,
+    h('div.actions',
+      button('No, practise it', () => answer(false), { kind: 'secondary' }),
+      button('Yes', () => {
+        sfx.good();
+        answer(true);
+      }, { kind: 'primary' })
+    )
   );
 }
 
@@ -234,7 +258,8 @@ export function speaking(el, item, done) {
   let attemptBlob = null;
   let assessment = null;
 
-  const prompt = h('div', h('p.eyebrow', 'Say it'), h('p.prompt', item.english), item.usageNote ? h('p.meta', item.usageNote) : null);
+  // The usage note often contains the answer's characters, so it waits until after the attempt.
+  const prompt = h('div', h('p.eyebrow', 'Say it'), h('p.prompt', item.english));
   const peekBtn = button('Show me first', () => {
     peeked = true;
     peekBtn.remove();
@@ -279,6 +304,7 @@ export function speaking(el, item, done) {
   function showAnswer(a) {
     result.replaceChildren();
     if (!peeked) add(result, itemFace(item, { showEnglish: false }), soundalikeLine(item));
+    if (item.usageNote) add(result, h('p.meta', item.usageNote));
     if (a && a.reference && a.reference.length) {
       add(result, pitchChart(a.reference, a.attempt, { referenceLabel: a.source === 'her' ? 'Hers' : 'Textbook tones' }));
     }
@@ -299,12 +325,21 @@ export function speaking(el, item, done) {
       recArea.hidden = true;
     }
     const tone = a ? a.verdict : 'none';
+    // No tone check (couldn't hear, or no microphone): not graded until the check is tuned
+    // with Valerie's recordings on real phones (Noah, 17 Dec). It stays due and comes back.
+    if (tone === 'unclear' || tone === 'none') {
+      add(result, h('p.meta', 'Not marked this time: the tone check needs to hear you.'), h('div.actions', button('Skip for now', () => {
+        logUngraded(item.id, 'speaking', detail(tone));
+        done(null);
+      }, { kind: 'secondary' })));
+      return;
+    }
     add(result, 
       h('p.prompt-small', 'Were the sounds right?'),
       h('div.actions',
         button('Not quite', () => done('again', detail(tone)), { kind: 'secondary' }),
         button('Yes', () => {
-          let r = tone === 'perfect' || tone === 'none' || tone === 'unclear' ? 'good' : 'close';
+          let r = tone === 'perfect' ? 'good' : 'close';
           if (peeked && r === 'good') r = 'close';
           done(r, detail(tone));
         })

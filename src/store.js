@@ -9,8 +9,9 @@
 
 import * as api from './api.js';
 import { buildModel, unlockedTopicIds, OWN_TOPIC_ID } from './content.js';
-import { applyResult, SKILLS, VOCAB_SKILL } from './srs.js';
+import { applyResult, applyKnown, SKILLS, VOCAB_SKILL } from './srs.js';
 import { pickPhraseOfDay, dayKey } from './pod.js';
+import { segmentByTiles } from './vocab.js';
 import { tierBar, holdHighWater, itemsBar, TIER_ORDER } from './progress.js';
 
 const NS = 'cz:v1';
@@ -55,8 +56,17 @@ function load(name, fallback) {
 function save(name, value) {
   try {
     localStorage.setItem(key(name), JSON.stringify(value));
+    if (state.storageError) {
+      state.storageError = null;
+      emit();
+    }
   } catch (e) {
     console.error('Local save failed', e);
+    // Shown as a banner: answers not saved on the phone are only safe once synced.
+    if (!state.storageError) {
+      state.storageError = e && e.name === 'QuotaExceededError' ? 'full' : 'failed';
+      emit();
+    }
   }
 }
 
@@ -284,11 +294,32 @@ export function proposeOrder(target, order) {
   saveOrder({ id, target_key: target.key, item_id: target.itemId, order_text: order.join(' '), source: 'learner', status: 'pending' });
 }
 
+/**
+ * Her fix for an order that isn't natural (0.5.0): she types how she would say it, plus an
+ * optional note. If her version uses the same words, it becomes an accepted order for that
+ * sentence; if it uses other words, it becomes her correction of the sentence itself (her
+ * version wins everywhere). Either way he sees her version next to the rejected order.
+ * Returns 'order' | 'sentence' | 'rejected'.
+ */
+export async function fixOrder(target, order, source, fixText, note) {
+  const fix = (fixText || '').replace(/\s+/g, '');
+  const cleanNote = (note || '').trim() || null;
+  decideOrder(target, order, 'rejected', source, { fix_text: fix || null, note: cleanNote });
+  if (!fix) return 'rejected';
+  const words = segmentByTiles(fix, target.tiles);
+  if (words) {
+    decideOrder(target, words, 'approved', 'native', { note: cleanNote });
+    return 'order';
+  }
+  await saveNativeRow({ ...(nativeRow(target.key) || {}), item_id: target.key, hanzi_override: fixText.trim(), jyutping_override: null, note: cleanNote || (nativeRow(target.key) || {}).note || null });
+  return 'sentence';
+}
+
 /** Her judgement on an order: 'approved' or 'rejected'. */
-export function decideOrder(target, order, status, source) {
+export function decideOrder(target, order, status, source, extra = {}) {
   const id = `${target.key}|${order.join(' ')}`;
   const prev = state.orders.get(id);
-  saveOrder({ ...(prev || {}), id, target_key: target.key, item_id: target.itemId, order_text: order.join(' '), source: (prev && prev.source) || source, status, decided_at: new Date().toISOString() });
+  saveOrder({ ...(prev || {}), id, target_key: target.key, item_id: target.itemId, order_text: order.join(' '), source: (prev && prev.source) || source, status, decided_at: new Date().toISOString(), ...extra });
 }
 
 // ---- Phrase of the day ----------------------------------------------------------
@@ -427,6 +458,86 @@ export function logOnly(itemId, skill, result, detail = {}) {
   scheduleFlush();
 }
 
+function putProgress(box, k, itemId, skill, entry, iso) {
+  state.progress.set(k, entry);
+  box.progress[k] = { user_id: state.user.id, item_id: itemId, skill, best_stage: entry.best, state: entry.state, updated_at: iso };
+}
+function logEntry(box, itemId, skill, result, detail, iso, now) {
+  box.log.push({
+    id: `${state.user.id.slice(0, 8)}-${now}-${Math.random().toString(36).slice(2, 8)}`,
+    user_id: state.user.id,
+    item_id: itemId,
+    skill,
+    result,
+    tone_score: Number.isFinite(detail.toneDistance) ? detail.toneDistance : null,
+    detail,
+    at: iso,
+  });
+}
+
+/**
+ * Record one answer on a phrase's daily card (0.5.0). format: 'listening' | 'speaking'.
+ * The card's schedule is the phrase's speaking state, whichever way it was reviewed. The bar for
+ * the skill actually used rises to the card's stage on a right answer; the other skill's bar is
+ * left alone, so each bar only reflects that skill being practised.
+ */
+export function recordCardAnswer(itemId, format, result, detail = {}) {
+  const now = Date.now();
+  const iso = new Date(now).toISOString();
+  const box = outbox();
+  const sk = `${itemId}|speaking`;
+  const prev = state.progress.get(sk) || state.progress.get(`${itemId}|listening`);
+  const { state: card } = applyResult(prev && prev.state, 0, result, now);
+  card.lastFormat = format;
+  const right = result !== 'again';
+  const sPrev = state.progress.get(sk);
+  const sBest = (sPrev && sPrev.best) || 0;
+  putProgress(box, sk, itemId, 'speaking', { state: card, best: format === 'speaking' && right ? Math.max(sBest, card.stage) : sBest, updatedAt: now }, iso);
+  if (format === 'listening') {
+    const lk = `${itemId}|listening`;
+    const lPrev = state.progress.get(lk);
+    const lBest = (lPrev && lPrev.best) || 0;
+    // A copy of the card, so the listening formats (choice, tiles, typing) follow its stage.
+    putProgress(box, lk, itemId, 'listening', { state: { ...card }, best: right ? Math.max(lBest, card.stage) : lBest, updatedAt: now }, iso);
+  }
+  logEntry(box, itemId, format, result, { ...detail, card: true }, iso, now);
+  saveProgressLocal();
+  save('outbox', box);
+  scheduleFlush();
+}
+
+/**
+ * "Still know it?" for a word he already knew. yes: passes the review straight away.
+ * no: the word goes into normal practice from now on (and comes back soon).
+ */
+export function recordKnown(itemId, yes) {
+  const now = Date.now();
+  const iso = new Date(now).toISOString();
+  const box = outbox();
+  const sk = `${itemId}|speaking`;
+  const prev = state.progress.get(sk);
+  let entry;
+  if (yes) {
+    const { state: st, best } = applyKnown(prev && prev.state, prev && prev.best, now);
+    entry = { state: st, best: Math.max(best, (prev && prev.best) || 0), updatedAt: now };
+  } else {
+    const { state: st } = applyResult(prev && prev.state, 0, 'again', now);
+    st.practise = true;
+    delete st.known;
+    entry = { state: st, best: (prev && prev.best) || 0, updatedAt: now };
+  }
+  putProgress(box, sk, itemId, 'speaking', entry, iso);
+  logEntry(box, itemId, 'speaking', yes ? 'known' : 'not-known', { check: 'still-know-it' }, iso, now);
+  saveProgressLocal();
+  save('outbox', box);
+  scheduleFlush();
+}
+
+/** An answer that isn't graded (e.g. the tone check couldn't hear): history only, progress unchanged. */
+export function logUngraded(itemId, skill, detail = {}) {
+  logOnly(itemId, skill, 'ungraded', detail);
+}
+
 /** Record one answer. result: 'good' | 'close' | 'again'. */
 export function recordAnswer(itemId, skill, result, detail = {}) {
   const k = `${itemId}|${skill}`;
@@ -463,7 +574,8 @@ export function seedKnownItems(ids, perDay = 25) {
     const k = `${id}|speaking`;
     if (state.progress.has(k)) return;
     const due = now + Math.floor(n / perDay) * 86400000;
-    const st = { stage: 0, due, reps: 0, lapses: 0, last: null, introduced: true };
+    // known: reviewed with a quick "Still know it?" rather than as a lesson (0.5.0).
+    const st = { stage: 0, due, reps: 0, lapses: 0, last: null, introduced: true, known: true };
     state.progress.set(k, { state: st, best: 0, updatedAt: now });
     box.progress[k] = { user_id: state.user.id, item_id: id, skill: 'speaking', best_stage: 0, state: st, updated_at: new Date(now).toISOString() };
   });
@@ -486,14 +598,21 @@ export function setSoundalike(itemId, text) {
 /** Introduced item ids (any skill has a state). */
 export function introducedIds() {
   const s = new Set();
-  for (const k of state.progress.keys()) s.add(k.split('|')[0]);
+  for (const k of state.progress.keys()) {
+    const [id, skill] = k.split('|');
+    // Practising a pattern in Vocab doesn't count: topics open in order through Daily 15.
+    if (SKILLS.includes(skill)) s.add(id);
+  }
   return s;
 }
 
 /** Item ids reviewed at least once in a session (seeded known words alone don't count). */
 export function practisedIds() {
   const s = new Set();
-  for (const [k, v] of state.progress) if ((v.best || 0) > 0 || (v.state && v.state.reps > 0)) s.add(k.split('|')[0]);
+  for (const [k, v] of state.progress) {
+    const [id, skill] = k.split('|');
+    if (SKILLS.includes(skill) && ((v.best || 0) > 0 || (v.state && v.state.reps > 0))) s.add(id);
+  }
   return s;
 }
 

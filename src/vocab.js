@@ -221,7 +221,9 @@ export function buildVocabSession(model, states, opts) {
   };
 
   const steps = [];
-  const news = [...freshPatterns.slice(0, 1), ...fresh.slice(0, NEW_PER_SESSION - 1)];
+  // Fewer new sentences when many reviews are waiting, so the backlog can't keep growing (never zero).
+  const newCount = due.length >= 20 ? 1 : due.length >= 10 ? 3 : NEW_PER_SESSION;
+  const news = [...freshPatterns.slice(0, 1), ...fresh].slice(0, newCount);
   const reviews = due.map((d) => reviewStep(d.it));
   // New sentences spaced between reviews.
   let r = 0;
@@ -301,4 +303,20 @@ export function ordersToCheck(model, decisions) {
     if (target) out.push({ target, order: k.slice(d.target_key.length + 1).split(' '), source: 'learner' });
   }
   return out;
+}
+
+/** Split a sentence into exactly the given tiles (any order), or null if it uses other words. */
+export function segmentByTiles(text, tiles) {
+  const bare = text.replace(/[。，！？.,!?、\s]/g, '');
+  const rest = tiles.map((t) => t.h);
+  const out = [];
+  let i = 0;
+  while (i < bare.length) {
+    const hit = rest.filter((w) => bare.startsWith(w, i)).sort((a, b) => b.length - a.length)[0];
+    if (!hit) return null;
+    out.push(hit);
+    rest.splice(rest.indexOf(hit), 1);
+    i += hit.length;
+  }
+  return rest.length ? null : out;
 }

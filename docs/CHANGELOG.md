@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 (17 December 2026)
+
+Fixes from the full app audit, approved by Noah on 17 Dec.
+
+- **Daily reviews are one card per phrase** that takes turns between hearing it (once Valerie has recorded it) and saying it. Before, each phrase became up to five separate review cards (listening, speaking, reading, typing, writing), so reviews piled up and auto-balance cut new phrases to about one a day. A year-long simulation with the real session code gave 31 phrases met in the first month before and about 136 now. The card's schedule is the phrase's speaking state; a right answer lifts the bar of the skill actually used to the card's stage, and leaves the other skill's bar alone.
+- **Reading, typing and writing are optional practice** under "Practise one thing", on their own schedules. They never add to Daily 15 and never introduce new phrases. Their bars still fill.
+- **"Still know it?" for words he already knew.** Notebook words, and syllabus phrases linked to them, come up as a quick check instead of a lesson. Yes passes straight away (the first yes jumps to stage 4, next check in about 16 days). No puts the word into normal practice from then on: it's shown again and practised later in the session. Quick checks don't slow new phrases.
+- **Tone check:** "close" now moves a phrase up, more slowly (back after half the usual gap) and it stays in Struggling until the tone is right. "Couldn't hear you" and practice without a microphone are no longer graded: history only, the card stays due.
+- **Valerie can fix things, and her version wins:**
+  - **Word orders:** "Not natural" now asks how she'd say it, with an optional note. If her version uses the same words, it becomes an accepted order for that sentence. If it uses other words, it becomes her correction of the sentence itself. He sees her fix and note when he builds the rejected order.
+  - **Word meanings:** a new "Word meanings to check" card (Right / Fix with a note). Her meaning and note show when he taps a word.
+  - **Sentences and his notebook words:** as before, from her recording list (characters, Jyutping, English, note). New: if she gives characters without Jyutping, the Jyutping is read from the syllabus's own word readings so it always matches; pattern example sentences can be corrected too.
+- **Smaller fixes:** the "Say it" prompt no longer shows a usage note before you answer (107 notes contained the answer's characters); the note shows after. Pop-up messages moved to the top so they don't cover the level card. Vocab brings in fewer new sentences when many reviews are waiting (5, then 3, then 1). Practising a pattern in Vocab no longer opens the patterns topic early. A failed save to the phone now shows a red warning instead of failing silently.
+- **Needs `supabase/schema.sql` run again** (word orders gain `fix_text`, `note` and a 'native' source). Until then her word-order fixes wait on her phone.
+- No stored progress is changed or reset. Existing speaking states become the cards; existing reading, typing and writing progress carries on in optional practice; all bars keep their high-water marks.
+- Tests: 68 unit tests (5 new, 4 rewritten), 62 browser checks (6 new; the reload check now compares what was learnt instead of a rounded bar).
+
 ## 0.4.0 (17 December 2026)
 
 Level rework, approved by Noah on 17 Dec. Plan and sources: LEVEL_PLAN.md.
