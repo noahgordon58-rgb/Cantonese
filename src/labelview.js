@@ -3,6 +3,7 @@
 import { h } from './ui.js';
 import { state, bestMap } from './store.js';
 import { labelIndex, labelText } from './labels.js';
+import { spellPhrase } from './spelling.js';
 
 let cache = { model: null, index: null };
 
@@ -18,7 +19,7 @@ export function labeler() {
     const t = learner ? labelText(key, english, cache.index, best) : labelText(key, english, new Map(), best);
     if (t.form === 'en') return h('span.ui-label', t.text);
     return h(`span.ui-label.ui-${t.form}`, { 'data-en': t.english, lang: t.form === 'zh' ? 'zh-HK' : 'yue-Latn' },
-      h('span', { 'aria-hidden': 'true' }, t.text),
+      h('span', { 'aria-hidden': 'true' }, t.form === 'jp' ? spellPhrase(t.text) : t.text),
       h('span.sr-only', t.english)
     );
   };

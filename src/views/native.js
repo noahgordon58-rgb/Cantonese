@@ -119,7 +119,7 @@ function phraseCard() {
     h('p.eyebrow', today ? 'Listen out for it' : 'From yesterday'),
     h('h2.section-title', today ? `${name} will try to say this to you today` : `${name} tried to say this to you yesterday`),
     item.hanzi ? h('div.hanzi.pod-hanzi', { lang: 'zh-HK' }, item.hanzi) : null,
-    item.jyutping ? jyutping(item.jyutping) : null,
+    item.jyutping ? jyutping(item.jyutping, { textbook: true }) : null,
     h('p.english', item.english),
     listenControls(item),
     h('p.meta', `Give ${name} a natural chance to say it. Don't prompt them.`),
@@ -143,7 +143,7 @@ function newTodayCard() {
   const list = (items) => h('ul.new-list', items.map((it) => h('li.new-row',
     h('div.new-face',
       it.hanzi ? h('span.new-hanzi', { lang: 'zh-HK' }, it.hanzi) : null,
-      it.jyutping ? jyutping(it.jyutping) : null,
+      it.jyutping ? jyutping(it.jyutping, { textbook: true }) : null,
       h('p.english', it.english)
     ),
     heardControl(it, { since: dayKey(new Date(Date.now() - 86400000)) })
@@ -347,7 +347,7 @@ export function renderRecord(main, { id }) {
     add(body, 
       h('p.eyebrow', item.own ? `${learnerName()}'s word` : 'Phrase'),
       item.hanzi ? h('div.hanzi', { lang: 'zh-HK' }, item.hanzi) : h('p.meta', 'No characters yet: please add them below.'),
-      item.jyutping ? jyutping(item.jyutping, { large: true }) : null,
+      item.jyutping ? jyutping(item.jyutping, { large: true, textbook: true }) : null,
       h('p.english', item.english),
       item.usageNote ? h('p.meta', item.usageNote) : null,
       item.checkWithHer && !existing.approved ? h('div.question', h('strong', 'Question for you: '), item.checkWithHer) : null
@@ -366,7 +366,7 @@ export function renderRecord(main, { id }) {
     add(body, 
       h('p.eyebrow', 'The six tones'),
       h('div.hanzi', { lang: 'zh-HK' }, '詩 史 試 時 市 是'),
-      jyutping('si1 si2 si3 si4 si5 si6', { large: true }),
+      jyutping('si1 si2 si3 si4 si5 si6', { large: true, textbook: true }),
       h('p.meta', 'Slowly and clearly, one by one, with a short pause between each.')
     );
   }

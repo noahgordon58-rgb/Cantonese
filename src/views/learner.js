@@ -10,6 +10,7 @@ import { listenControls } from './exercises.js';
 import { renderImport } from './import.js';
 import { signOut } from '../api.js';
 import * as sfx from '../sfx.js';
+import { spellPhrase } from '../spelling.js';
 
 function greeting() {
   const hr = new Date().getHours();
@@ -346,7 +347,7 @@ export function renderCheck(main) {
       h('p.eyebrow', 'Imported word'),
       h('p.prompt', row.english),
       h('p.soundalike-big', current || '(no sound-alike)'),
-      row.hanzi ? h('p.meta', { lang: 'zh-HK' }, `${row.hanzi}  ·  ${row.jyutping || ''}`) : null,
+      row.hanzi ? h('p.meta', { lang: 'zh-HK' }, `${row.hanzi}  ·  ${row.jyutping ? spellPhrase(row.jyutping) : ''}`) : null,
       row.note ? h('p.note', row.note) : null,
       h('p.prompt-small', 'Is this how you spell it?'),
       h('div.actions',
@@ -420,7 +421,7 @@ export function renderYou(main) {
     h('section.card',
       h('h2.section-title', 'How progress works'),
       h('p.meta', 'Each skill has its own bar. Daily 15 reviews each phrase as one card that takes turns between hearing it and saying it; reading, typing and writing fill their bars through extra practice. A phrase counts fully once you have remembered it across about a month, and you move up a tier when about nine in ten of its phrases count. Your bars never go down: a slip brings a phrase back sooner but never takes progress away.'),
-      h('p.meta', 'As you learn the words behind the buttons, the app switches them to Cantonese: first Jyutping, then characters once you can read them. Press and hold any Cantonese label to see the English.')
+      h('p.meta', 'As you learn the words behind the buttons, the app switches them to Cantonese: first in your spelling, then characters once you can read them. Press and hold any Cantonese label to see the English.')
     ),
     h('section.card', h('div.actions.actions-start', button(labeler()('action:signout', 'Sign out'), async () => {
       await signOut();

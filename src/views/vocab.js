@@ -4,6 +4,7 @@
 // word for its meaning and other sentences that use it.
 
 import { h, button, icon, tierBar, fill, add, jyutping as jpView } from '../ui.js';
+import { spellPhrase } from '../spelling.js';
 import * as sfx from '../sfx.js';
 import * as audio from '../audio.js';
 import { state, stateMap, bestMap, recordAnswer, logOnly, proposeOrder, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
@@ -139,7 +140,7 @@ export function renderVocabPractice(root) {
 // ---- Shared pieces ---------------------------------------------------------------
 
 function tileButton(t, onclick, extraClass = '') {
-  return h(`button.tile${extraClass}`, { type: 'button', onclick }, h('span.tile-hanzi', { lang: 'zh-HK' }, t.h), h('span.tile-jp', t.j));
+  return h(`button.tile${extraClass}`, { type: 'button', onclick }, h('span.tile-hanzi', { lang: 'zh-HK' }, t.h), h('span.tile-jp', spellPhrase(t.j)));
 }
 
 function continueBtn(onclick) {
@@ -172,7 +173,7 @@ function showWord(panel, t, index, exceptId) {
   const met = mainIntroduced(stateMap());
   const pick = [...others.filter((o) => met.has(o.id)), ...others.filter((o) => !met.has(o.id))].slice(0, 3);
   fill(panel,
-    h('p.word-head', h('span.hanzi', { lang: 'zh-HK' }, t.h), ' ', h('span.jp', t.j)),
+    h('p.word-head', h('span.hanzi', { lang: 'zh-HK' }, t.h), ' ', h('span.jp', spellPhrase(t.j))),
     h('p', gloss || (isParticle(t.h) ? 'A sentence particle: it adds tone and feeling rather than meaning.' : 'No short meaning written for this word yet.')),
     state.model.glossaryNotes && state.model.glossaryNotes[t.h] ? h('p.note.note-her', h('strong', 'Her note: '), state.model.glossaryNotes[t.h]) : null,
     pick.length ? h('div.same-word',
@@ -285,12 +286,12 @@ function anotherWay(el, item, done, index) {
         if (ok) sfx.good();
         add(out,
           h('p.verdict', ok ? 'Yes, both say the same thing.' : 'Not that one.'),
-          h('p', h('span', { lang: 'zh-HK' }, item.hanzi), ' = ', h('span', { lang: 'zh-HK' }, right.hanzi), ' ', h('span.meta', right.jyutping)),
+          h('p', h('span', { lang: 'zh-HK' }, item.hanzi), ' = ', h('span', { lang: 'zh-HK' }, right.hanzi), ' ', h('span.meta', spellPhrase(right.jyutping))),
           item.tiles && item.tiles.length ? wordBreakdown(item.tiles, index, item.id) : null,
           h('div.actions', continueBtn(() => done(ok ? 'good' : 'again', { format: 'another', chose: opt.hanzi })))
         );
       },
-    }, h('span', { lang: 'zh-HK' }, opt.hanzi), h('span.meta', ` ${opt.jyutping}`)));
+    }, h('span', { lang: 'zh-HK' }, opt.hanzi), h('span.meta', ` ${spellPhrase(opt.jyutping)}`)));
   }
   add(el,
     h('p.eyebrow', 'Say it another way'),

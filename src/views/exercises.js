@@ -7,7 +7,8 @@ import * as sfx from '../sfx.js';
 import { audioBlob } from '../api.js';
 import { state, setSoundalike, logUngraded } from '../store.js';
 import { assessAttempt, assessSyllable, herSyllables } from '../speech.js';
-import { checkTyped, diffTyped, parseJyutping, TONE_NAMES } from '../tones.js';
+import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
+import { spell, spellPhrase, checkEasy, diffEasy } from '../spelling.js';
 import { tileBank, checkTiles } from '../formats.js';
 import { labeler } from '../labelview.js';
 
@@ -77,7 +78,7 @@ export function intro(el, item, done) {
     item.usageNote ? h('p.note', item.usageNote) : null,
     item.nativeNote ? h('p.note.note-her', h('strong', 'Her note: '), item.nativeNote) : null,
     draftBadge(item),
-    listenControls(item, { autoplay: true }) || h('p.meta', 'Her recording is on its way. For now, say it using the Jyutping and the pitch lines above it.'),
+    listenControls(item, { autoplay: true }) || h('p.meta', 'Her recording is on its way. For now, say it using the spelling and the pitch lines above it.'),
     h('label.field', h('span.field-label', 'Your sound-alike'), input),
     h('div.actions', button('Got it', () => {
       setSoundalike(item.id, input.value);
@@ -112,7 +113,7 @@ export function knownCheck(el, item, answer) {
 
 // ---- Listening ------------------------------------------------------------------
 // Three formats, harder as the phrase matures (see formats.js): pick the English,
-// arrange her words as Cantonese tiles, or type what she said in Jyutping.
+// arrange her words as Cantonese tiles, or type what she said in Noah's spelling.
 
 export function listening(el, item, done, { distractors, format = 'choice' }) {
   if (format === 'tiles') return listeningTiles(el, item, done, distractors);
@@ -153,7 +154,7 @@ function listeningChoice(el, item, done, distractors) {
 }
 
 function tileEl(t, onclick) {
-  return h('button.tile', { type: 'button', onclick }, h('span.tile-hanzi', { lang: 'zh-HK' }, t.hanzi), h('span.tile-jp', t.jp));
+  return h('button.tile', { type: 'button', onclick }, h('span.tile-hanzi', { lang: 'zh-HK' }, t.hanzi), h('span.tile-jp', spellPhrase(t.jp)));
 }
 
 function listeningTiles(el, item, done, distractors) {
@@ -211,32 +212,39 @@ function listeningType(el, item, done) {
       if (!input.value.trim()) return;
       input.disabled = true;
       checkBtn.remove();
-      const verdict = checkTyped(input.value, [item.jyutping, item.jyutpingCasual]);
+      const verdict = typedVerdict(input.value, item);
       const result = verdict === 'exact' ? 'good' : verdict === 'tones' ? 'close' : 'again';
       if (result === 'good') sfx.good();
       else if (result === 'close') sfx.close();
       add(out,
-        h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'You caught the sounds; check the tone numbers.' : 'Not quite.'),
+        h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'You caught the sounds.' : 'Not quite.'),
         verdict === 'exact' ? null : typedDiffView(input.value, item),
         itemFace(item),
         listenControls(item),
         h('div.actions', continueButton(() => done(result, { format: 'type', typed: input.value, verdict })))
       );
     },
-  }, h('label.field', h('span.field-label', 'Type what she said, in Jyutping'), input), h('div.actions', checkBtn));
+  }, h('label.field', h('span.field-label', 'Type what she said'), input), h('div.actions', checkBtn));
   add(el, h('p.eyebrow', 'Listen'), h('p.prompt', 'What did she say?'), listenControls(item, { autoplay: true }), form, out);
 }
 
 function jpInput() {
   return h('input.input.input-jp', {
     type: 'text', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false',
-    placeholder: 'e.g. nei5 hou2', 'aria-label': 'Jyutping with tone numbers',
+    placeholder: 'e.g. lay ho', 'aria-label': 'How it sounds, in your spelling',
   });
 }
 
-/** Exactly which syllable or tone number was wrong in a typed answer. */
+/** Typed answers are in Noah's spelling, without tones (tones are judged when speaking). Typed Jyutping still counts. */
+function typedVerdict(typed, item) {
+  const forms = [item.jyutping, item.jyutpingCasual];
+  if (checkEasy(typed, forms) === 'exact') return 'exact';
+  return /[1-6]/.test(typed) ? checkTyped(typed, forms) : 'wrong';
+}
+
+/** Exactly which syllable was wrong in a typed answer. */
 export function typedDiffView(typed, item) {
-  const d = diffTyped(typed, [item.jyutping, item.jyutpingCasual]);
+  const d = diffEasy(typed, [item.jyutping, item.jyutpingCasual]);
   if (!d.rows.length) return null;
   const notes = [];
   const chips = d.rows.map((r) => {
@@ -350,7 +358,7 @@ export function speaking(el, item, done) {
 }
 
 function verdictText(a, item) {
-  if (!a) return 'Compare with the Jyutping and her recording.';
+  if (!a) return 'Compare with the spelling and her recording.';
   const against = a.source === 'her' ? 'hers' : 'the textbook tones';
   switch (a.verdict) {
     case 'perfect':
@@ -369,7 +377,7 @@ function verdictText(a, item) {
 function toneTip(item) {
   const syls = parseJyutping(item.jyutping);
   const first = syls.find((s) => s.tone);
-  return first ? `“${first.text}” is ${TONE_NAMES[first.tone]}.` : '';
+  return first ? `“${spell(first.base)}” is ${TONE_NAMES[first.tone]}.` : '';
 }
 
 /**
@@ -381,13 +389,13 @@ function syllableFeedback(item, a) {
   const chips = a.syllables.map((s, n) =>
     h(`button.syl-chip.${s.ok === true ? 'ok' : s.ok === false ? 'bad' : 'unk'}`, {
       type: 'button',
-      'aria-label': `${s.text}: ${s.ok === true ? 'right' : s.ok === false ? 'check this one' : 'not marked'}`,
+      'aria-label': `${spell(s.text.replace(/[1-6]$/, ''))}: ${s.ok === true ? 'right' : s.ok === false ? 'check this one' : 'not marked'}`,
       onclick: (e) => {
         chipRow.querySelectorAll('.syl-chip').forEach((c) => c.classList.remove('selected'));
         e.currentTarget.classList.add('selected');
         openPanel(n);
       },
-    }, h('span.syl-mark', { 'aria-hidden': 'true' }, s.ok === true ? '✓' : s.ok === false ? '✗' : '?'), h('span', s.text))
+    }, h('span.syl-mark', { 'aria-hidden': 'true' }, s.ok === true ? '✓' : s.ok === false ? '✗' : '?'), h('span', spell(s.text.replace(/[1-6]$/, ''))))
   );
   const chipRow = h('div.syl-row', chips);
   const wrong = a.syllables.filter((s) => s.ok === false);
@@ -418,14 +426,14 @@ function syllableFeedback(item, a) {
         }, { kind: 'ghost', iconName: 'play' })
       : null;
     panel.replaceChildren(
-      h('p', h('strong', s.text), ` · tone ${s.tone}, ${TONE_NAMES[s.tone]}`),
+      h('p', h('strong', spell(s.text.replace(/[1-6]$/, ''))), ` · ${TONE_NAMES[s.tone]} tone`),
       h('p.syl-note', s.note),
       h('div.listen-row', playMine, playHers),
       h('p.prompt-small', 'Try just this one'),
       recordButton({
         maxSeconds: 4,
         autoStop: { silenceMs: 700, minSpeechMs: 150 },
-        label: `Say “${s.text}”`,
+        label: `Say “${spell(s.text.replace(/[1-6]$/, ''))}”`,
         onBlob: async (blob, pcm) => {
           const r = pcm ? assessSyllable(s.text, pcm) : null;
           if (!r) return (retryOut.textContent = "Couldn't check that one.");
@@ -515,19 +523,19 @@ export function typing(el, item, done) {
       if (!input.value.trim()) return;
       input.disabled = true;
       checkBtn.remove();
-      const verdict = checkTyped(input.value, [item.jyutping, item.jyutpingCasual]);
+      const verdict = typedVerdict(input.value, item);
       const result = verdict === 'exact' ? 'good' : verdict === 'tones' ? 'close' : 'again';
       if (result === 'good') sfx.good();
       else if (result === 'close') sfx.close();
       add(out, 
-        h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'Sounds right; check the tone numbers.' : 'Not quite. Here it is:'),
+        h('p.verdict', verdict === 'exact' ? 'Exactly right.' : verdict === 'tones' ? 'Sounds right.' : 'Not quite. Here it is:'),
         verdict === 'exact' ? null : typedDiffView(input.value, item),
         itemFace(item, { showEnglish: false }),
         listenControls(item, { autoplay: true, autoplayDelay: result === 'again' ? 250 : 900 }),
         h('div.actions', continueButton(() => done(result, { typed: input.value, verdict })))
       );
     },
-  }, h('label.field', h('span.field-label', 'Type it in Jyutping'), input));
+  }, h('label.field', h('span.field-label', 'Type how it sounds'), input));
   const checkBtn = button('Check', null, { type: 'submit' });
   add(form, h('div.actions', checkBtn));
   add(el, h('p.eyebrow', 'Type it'), h('p.prompt', item.english), form, out);

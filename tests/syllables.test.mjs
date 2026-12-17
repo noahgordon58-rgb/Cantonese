@@ -62,14 +62,14 @@ test('a level tone said rising is caught on that syllable, with a plain note', (
   const out = judgeSyllables(analyse(phrase([TONE_SHAPES[1], [2, 4.5], TONE_SHAPES[3]]), RATE).frames, 'si1 sik6 si3');
   assert.equal(out[0].ok, true, out[0].note);
   assert.equal(out[1].ok, false);
-  assert.match(out[1].note, /sik6: you went up; it should stay low and flat/);
+  assert.match(out[1].note, /sik: you went up; it should stay low and flat/);
   assert.equal(out[2].ok, true, out[2].note);
 });
 
 test('a rising tone said flat is caught', () => {
   const out = judgeSyllables(analyse(phrase([TONE_SHAPES[3], [3, 3], TONE_SHAPES[6]]), RATE).frames, 'si3 hou2 si6');
   assert.equal(out[1].ok, false);
-  assert.match(out[1].note, /hou2: it should rise/);
+  assert.match(out[1].note, /hoe: it should rise/);
 });
 
 test('a syllable pitched too high for its tone is caught relative to the rest', () => {
