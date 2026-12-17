@@ -7,6 +7,7 @@ import { mergeStarterWords } from './words.js';
 import { route as addRoute, render, navigate, setFallback } from './router.js';
 import { renderToday, renderTopics, renderTopic, renderWords, renderYou, renderCheck } from './views/learner.js';
 import { renderPractice } from './views/practice.js';
+import { renderVocab, renderVocabPractice } from './views/vocab.js';
 import { renderNativeHome, renderRecord } from './views/native.js';
 import { installTaps } from './sfx.js';
 import { labeler, installLongPress } from './labelview.js';
@@ -35,6 +36,7 @@ function statusBanner() {
 const LEARNER_TABS = [
   { id: 'today', href: '#/', icon: 'home', label: 'Today', key: 'tab:today' },
   { id: 'topics', href: '#/topics', icon: 'book', label: 'Topics', key: 'tab:topics' },
+  { id: 'vocab', href: '#/vocab', icon: 'vocab', label: 'Vocab', key: 'tab:vocab' },
   { id: 'words', href: '#/words', icon: 'words', label: 'Words', key: 'tab:words' },
   { id: 'you', href: '#/you', icon: 'person', label: 'You', key: 'tab:you' },
 ];
@@ -56,6 +58,8 @@ function setupRoutes() {
   route('/words/check', () => renderCheck(shell('words', LEARNER_TABS)));
   route('/you', () => renderYou(shell('you', isNative() ? NATIVE_TABS : LEARNER_TABS)));
   route('/practice', (p) => renderPractice(root, p));
+  route('/vocab', () => renderVocab(shell('vocab', LEARNER_TABS)));
+  route('/vocab/practice', () => renderVocabPractice(root));
   route('/record/:id', (p) => (isNative() ? renderRecord(shell('record', NATIVE_TABS), p) : navigate('#/')));
   setFallback(() => navigate('#/'));
 }
@@ -135,7 +139,7 @@ async function boot() {
   // progress keep their own state and are left alone.
   store.onChange(() => {
     const p = location.hash || '#/';
-    if (['#/', '#', '#/topics', '#/you'].includes(p) && store.state.member) {
+    if (['#/', '#', '#/topics', '#/you', '#/vocab'].includes(p) && store.state.member) {
       const scrollY = window.scrollY;
       render();
       window.scrollTo(0, scrollY);

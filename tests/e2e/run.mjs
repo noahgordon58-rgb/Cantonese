@@ -52,8 +52,10 @@ const USERS = {
   'noah@example.com': { id: '11111111-1111-4111-8111-111111111111', role: 'learner', name: 'Noah' },
   'her@example.com': { id: '22222222-2222-4222-8222-222222222222', role: 'native', name: 'Mei' },
 };
-const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], phrase_of_day: [], storage: new Map() };
-const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'], phrase_of_day: ['learner_id', 'day'] };
+const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], phrase_of_day: [], word_orders: [], storage: new Map() };
+const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'], phrase_of_day: ['learner_id', 'day'], word_orders: ['id'] };
+// Until schema.sql 0.4.0 is run, the real database refuses the 'vocab' skill. Start that way.
+let schema040 = false;
 const tokens = new Map();
 
 function userFromAuth(headers) {
@@ -125,6 +127,10 @@ async function fakeSupabase(route) {
     const body = JSON.parse(req.postData());
     const list = Array.isArray(body) ? body : [body];
     const ignore = (headers.prefer || '').includes('ignore-duplicates');
+    if (table === 'progress' && !schema040 && list.some((r) => !['listening', 'speaking', 'reading', 'typing', 'writing'].includes(r.skill))) {
+      return json(400, { code: '23514', message: 'new row for relation "progress" violates check constraint "progress_skill_check"' });
+    }
+    if (table === 'word_orders' && me.role !== 'native' && list.some((r) => r.status !== 'pending')) return json(403, { message: 'row-level security' });
     const saved = [];
     for (const r0 of list) {
       const r = { ...r0 };
@@ -567,6 +573,87 @@ try {
     check('press and hold shows the English', (await page.textContent('.label-bubble')) === 'Listening');
     await shot(page, '84-cantonese-label');
     check('no errors in the new features', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|fetch/.test(e)).length === 0, page.errors.join(' | '));
+
+    // ---- 0.4.0 Vocab section ------------------------------------------------------
+    const syl = JSON.parse(await readFile(join(ROOT, 'content/syllabus.json'), 'utf8'));
+    const byEnglish = new Map();
+    for (const it of syl.items) {
+      if (it.tiles && it.tiles.length >= 2) byEnglish.set(it.english, { key: it.id, orders: it.orders });
+      (it.examples || []).forEach((e, n) => byEnglish.set(e.english, { key: `${it.id}#${n}`, orders: e.orders }));
+    }
+    check('Vocab has its own tab', (await page.locator('.tab[href="#/vocab"]').count()) === 1);
+    await page.goto('http://localhost:5173/#/vocab');
+    await page.waitForSelector('.pattern-list');
+    check('Vocab page lists the nine sentence patterns', (await page.locator('.pattern-list li').count()) === 9);
+    await shot(page, '90-vocab');
+    await page.click('.hero button:has-text("Start")');
+    await page.waitForSelector('.session');
+    const kinds = new Set();
+    let builtNew = false;
+    let builtRight = false;
+    let decoyMarked = false;
+    let tapped = false;
+    for (let n = 0; n < 30 && !(await page.locator('.summary').count()); n++) {
+      await page.waitForSelector('.exercise .eyebrow', { timeout: 8000 });
+      const eyebrow = (await page.textContent('.exercise .eyebrow')).trim();
+      if (await page.locator('.tile-bank').count()) {
+        kinds.add(eyebrow.startsWith('Pattern') ? 'pattern' : 'build');
+        const english = (await page.textContent('.exercise .prompt')).trim();
+        const target = byEnglish.get(english);
+        let words;
+        if (!target) words = null;
+        else if (!builtNew) {
+          // An order nobody has listed: the right words, reversed.
+          const rev = [...target.orders[0]].reverse();
+          words = target.orders.some((o) => o.join(' ') === rev.join(' ')) ? target.orders[0] : rev;
+        } else if (!decoyMarked) words = null; // tap every tile, decoys included
+        else words = target.orders[0];
+        if (!words) {
+          const count = await page.locator('.tile-bank .tile').count();
+          for (let k = 0; k < count; k++) await page.locator('.tile-bank .tile').nth(k).click();
+        } else {
+          for (const w of words) await page.locator('.tile-bank .tile:not(.used)', { has: page.locator('.tile-hanzi', { hasText: new RegExp(`^${w}$`) }) }).first().click();
+        }
+        await page.click('.actions button:has-text("Check")');
+        const verdict = await page.textContent('.result .verdict');
+        if (/saved for/.test(verdict)) {
+          builtNew = true;
+          await shot(page, '91-vocab-new-order');
+        } else if (/^Right/.test(verdict)) builtRight = true;
+        if (await page.locator('.tile-line .tile.decoy').count()) {
+          if (!decoyMarked) await shot(page, '92-vocab-decoy');
+          decoyMarked = true;
+        }
+        if (!words || words === target.orders[0] || !builtNew) builtNew = builtNew || (target && words !== target.orders[0] && /saved for|waiting/.test(verdict));
+      } else {
+        kinds.add(eyebrow);
+        await page.locator('.option').first().click();
+      }
+      if (!tapped && (await page.locator('.breakdown .tile').count())) {
+        await page.locator('.breakdown .tile').first().click();
+        tapped = (await page.locator('.word-pop:not([hidden])').count()) === 1 && (await page.textContent('.word-pop')).length > 3;
+        if (tapped) await shot(page, '93-vocab-tap-word');
+      }
+      await page.click('.result button:has-text("Continue")');
+    }
+    if (!(await page.locator('.summary').count())) await page.click('[aria-label="End session"]');
+    await page.waitForSelector('.summary');
+    check('Vocab session builds sentences and a pattern', kinds.has('build') && kinds.has('pattern'), [...kinds].join(', '));
+    check('a right order is marked right', builtRight);
+    check('an unlisted order of the right words is saved for her, not marked wrong', builtNew);
+    check('a decoy word is pinpointed', decoyMarked);
+    check('tapping a word shows its meaning', tapped);
+    await page.waitForTimeout(2500);
+    check('his new word order reaches the server as waiting for her', db.word_orders.some((r) => r.source === 'learner' && r.status === 'pending'), `${db.word_orders.length} rows`);
+    const vocabLocal = await page.evaluate(({ uid }) => Object.keys(JSON.parse(localStorage.getItem(`cz:v1:${uid}:outbox`)).progress).filter((k) => k.endsWith('|vocab')).length, { uid });
+    check('before the database update, Vocab progress waits on the phone and nothing else is held up', vocabLocal > 0 && !db.progress.some((r) => r.skill === 'vocab') && db.progress.length > 0, `${vocabLocal} waiting`);
+    schema040 = true;
+    await page.goto('http://localhost:5173/#/vocab');
+    await page.reload();
+    await page.waitForSelector('.pattern-list');
+    await page.waitForTimeout(3000);
+    check('after the database update, Vocab progress syncs', db.progress.some((r) => r.skill === 'vocab' && !r.item_id.startsWith('_bar')), `${db.progress.filter((r) => r.skill === 'vocab').length} rows`);
+    check('no errors in the Vocab section', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch|fetch|check constraint|status of 400/.test(e)).length === 0, page.errors.join(' | '));
     await ctx.close();
   }
 
@@ -580,6 +667,11 @@ try {
     check('her side shows the phrase of the day and that she understood', /phrase of the day/.test(pod) && /understood/.test(pod), pod.slice(0, 80));
     await shot(page, '85-native-phrase-of-day');
     check('her list includes the words behind the app', (await page.locator('.section-title', { hasText: 'Words around the app' }).count()) === 1);
+    check('her side lists word orders to check, including his', (await page.locator('.orders-card').count()) === 1 && (await page.locator('.order-row', { hasText: 'built this order' }).count()) >= 1);
+    await shot(page, '94-native-word-orders');
+    await page.locator('.order-row', { hasText: 'built this order' }).first().getByRole('button', { name: 'Natural', exact: true }).click();
+    await page.waitForTimeout(2500);
+    check('her "natural" approves his order on the server', db.word_orders.some((r) => r.source === 'learner' && r.status === 'approved'));
     await ctx.close();
   }
 

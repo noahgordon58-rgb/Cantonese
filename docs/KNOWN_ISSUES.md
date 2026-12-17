@@ -6,6 +6,8 @@
 
 - **Level coverage figures for Gold and Platinum are estimates.** No published study gives Cantonese coverage figures; Copper and Bronze are measured on HKCanCor, a small late-1990s corpus (about 150,000 words). See LEVEL_PLAN.md.
 - **159 new Copper items (t38 to t43) and 6 interface words are drafts** for Valerie. Three carry questions (後尾 tone, 支/枝筆, 傻瓜).
+- **Vocab needs `supabase/schema.sql` run again** ('vocab' skill and the `word_orders` table). Until then his Vocab answers and new word orders stay on his phone and Valerie can't see them; they sync once it's run.
+- **Vocab word tiles** come from a longest-match split against a 396-word glossary; some splits are a judgement call (好唔好 shows as 好 + 唔好). Glosses and the 18 drafted word-order alternatives need Valerie's check. Sentences with English words, "/" or "..." can't be built. His notebook words aren't in Vocab yet.
 - **Tiers can't be completed until their content is written** (bars count against planned size). Copper has 298 of 665 planned items.
 
 - **Not tried on the real phones** (Noah's Android, her iPhone) or against the real Supabase project. The database rules (`schema.sql`) have not been run on Supabase yet; the browser test uses a stand-in that mimics them.

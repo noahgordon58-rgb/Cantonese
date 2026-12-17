@@ -120,6 +120,7 @@ export function icon(name) {
     home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
     book: 'M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12V2zM6 4h5v8l-2.5-1.5L6 12z',
     words: 'M3 5h18v2H3zm0 6h12v2H3zm0 6h18v2H3z',
+    vocab: 'M3 6h8v5H3zm10 0h8v5h-8zM3 13h5v5H3zm7 0h11v5H10z',
     person: 'M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-3 0-8 1.5-8 4.5V21h16v-2.5c0-3-5-4.5-8-4.5z',
   };
   return svg('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: paths[name] || '' }));

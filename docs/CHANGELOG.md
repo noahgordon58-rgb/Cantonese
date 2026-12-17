@@ -11,8 +11,16 @@ Level rework, approved by Noah on 17 Dec. Plan and sources: LEVEL_PLAN.md.
 - **New learning order:** the new topics sit between the existing Copper topics (Asking anything after Keeping a conversation going, and so on). Order now comes from `TOPIC_ORDER` in `tools/syllabus/content_core.py`.
 - **A topic you've practised in never disappears** if a reordered syllabus puts a new topic before it. Words seeded as already known from the notebook import don't reveal later topics.
 - **18 new outline topics** (t44 to t61) mark where Bronze to Platinum content will go: clothes, the body, hobbies, colours and sizes, renting, travel, money, food in depth, news, feelings, technology, idioms, written Chinese read aloud, Hong Kong history and culture, and a Core words strand per tier.
-- Syllabus content version 0.3.0: 480 items, 62 topics. Coverage scripts in the project files (`syllabus/research/`).
-- Tests: 49 unit tests (1 new, 3 updated), 43 browser checks.
+- **New Vocab section** (its own tab), approved by Noah on 17 Dec:
+  - **Build the sentence:** the English is shown; tap Cantonese word tiles (characters and Jyutping) into order. One or two decoy words are mixed in. After checking, each tile is marked right, wrong place, or "doesn't belong", and anything missing is named.
+  - **Every natural word order counts.** Each sentence carries its accepted orders: the usual one plus drafted alternatives (18 so far). An order he builds that isn't listed is **saved for Valerie and never marked wrong** (it counts as "close": back tomorrow, no stage lost). Other right orders are shown after each answer.
+  - **Valerie's side** gets a "Word orders to check" card: course-suggested alternatives and his new orders, each with Natural / Not natural. Her yes makes it right for him; her no removes it.
+  - **Sentence patterns** (new Copper topic t62, 9 patterns, 24 example sentences): 咗…未, 有冇 + verb, verb + 先, topic first, time before the verb, 比, verb + 得, verb + 緊, verb + 過. Each comes back with a different example sentence each time. Open from the start in Vocab.
+  - **Say it another way** (9 sentences with a second wording), **same word, new sentence**, **guess from context** (a sentence with exactly one word you haven't met; logged, no progress change), and **tap a word** on every answer screen for its meaning and up to three other sentences using it (a 396-word glossary, drafts for Valerie).
+  - Own spaced-repetition state per sentence under a new skill, `vocab`, with its own level bar on the Vocab page. It is kept out of Daily 15 and the five skill bars, so it adds nothing to the daily review load.
+  - **Needs `supabase/schema.sql` run again** (adds 'vocab' to the progress table and a `word_orders` table). Until then Vocab answers and word orders wait on the phone and sync afterwards; nothing else is held up.
+- Syllabus content version 0.3.0: 491 items, 63 topics; items carry `tiles`, `orders`, `focus_word`, and where relevant `examples` and `other_ways`; a top-level `glossary`. Coverage scripts in the project files (`syllabus/research/`).
+- Tests: 63 unit tests (15 new, 3 updated), 56 browser checks (13 new).
 
 
 ## 0.3.1 (16 December 2026)

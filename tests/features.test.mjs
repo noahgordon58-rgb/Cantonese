@@ -71,7 +71,7 @@ test('interface topic: items with permanent ids, every label key backed', () => 
   const ui = model.topics.find((t) => t.id === 'ui');
   assert.equal(ui.kind, 'interface');
   assert.equal(ui.itemIds[0], 'ui-001');
-  assert.equal(ui.itemIds.length, 39);
+  assert.equal(ui.itemIds.length, 41);
   const idx = labelIndex(model);
   for (const key of Object.keys(LABELS)) assert.ok(idx.has(key), key);
   for (const t of model.topics.filter((x) => x.status === 'detailed')) assert.ok(idx.has(`topic:${t.id}`), t.id);

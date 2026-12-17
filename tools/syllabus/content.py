@@ -627,6 +627,8 @@ topic("ui", "copper", "Words around the app", "interface",
   ("日常動作", "jat6 soeng4 dung6 zok3", "Everyday actions", "", UIQ, {"type": "word", "label": "topic:t41"}),
   ("幾時", "gei2 si4", "When", "", UIQ, {"type": "word", "label": "topic:t42"}),
   ("形容", "jing4 jung4", "Describing", "", UIQ, {"type": "word", "label": "topic:t43"}),
+  ("句式", "geoi3 sik1", "Sentence patterns", "", UIQ, {"type": "word", "label": "topic:t62"}),
+  ("詞彙", "ci4 wui6", "Vocab", "Vocabulary. A little formal; she may prefer another word.", "Interface word: is 詞彙 natural for the Vocab section, or would you call it something else?", {"type": "word", "label": "tab:vocab"}),
  ], kind="interface")
 
 # Core vocabulary topics and the learning order (17 Dec 2026).

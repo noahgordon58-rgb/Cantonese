@@ -29,5 +29,6 @@ Checks: wrong password message; her list (43 entries for topic 1); recording nat
 5. Turn on aeroplane mode, answer two exercises, turn it off, open the You tab: "All progress saved".
 6. Download a backup from the You tab and check it opens.
 7. Re-run `schema.sql` (0.3.0): then check her side shows his phrase of the day after he taps "I said it".
+8. Re-run `schema.sql` (0.4.0): build a sentence in a new order in Vocab; check it appears on her side under "Word orders to check", tap Natural, and check it is then marked right for him.
 8. On the real phones: per-syllable chips after speaking, "Yours"/"Hers" part playback, the one-syllable retry, and press-and-hold on a Cantonese label.
 9. After a week: compare the app's tone verdicts with her judgement on ten attempts; adjust thresholds in `src/pitch.js`.

@@ -466,3 +466,26 @@ body::before {
   background: var(--ink); color: var(--accent-ink); font: 600 0.9rem var(--font); box-shadow: var(--shadow); pointer-events: none;
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---- Vocab section (0.4.0) ---- */
+.tile.decoy { border-color: var(--bad); text-decoration: line-through; opacity: 0.7; }
+.tile.new { border-color: var(--trim); background: color-mix(in srgb, var(--trim) 14%, var(--card)); }
+.tile.picked { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.tile-read { border-style: solid; }
+.breakdown { margin-top: 14px; }
+.word-pop { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.word-pop .word-head { font-weight: 600; }
+.word-pop .hanzi { font: 600 1.5rem/1.1 var(--font-han); }
+.word-pop .jp { color: var(--muted); }
+.same-word ul { margin: 6px 0 0; padding-left: 18px; }
+.also-right { margin-top: 10px; }
+.sentence mark { background: color-mix(in srgb, var(--trim) 35%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
+.pattern-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.pattern-list li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.pattern-list li:last-child { border-bottom: 0; }
+.pattern-focus { font-weight: 700; color: var(--accent-deep); }
+.pattern-eg { font: 600 1.2rem/1.3 var(--font-han); }
+.order-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; }
+.order-row { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.order-row:last-child { border-bottom: 0; }
+.order-new { font: 600 1.3rem/1.3 var(--font-han); margin: 6px 0 2px; }

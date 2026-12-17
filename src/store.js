@@ -9,7 +9,7 @@
 
 import * as api from './api.js';
 import { buildModel, unlockedTopicIds, OWN_TOPIC_ID } from './content.js';
-import { applyResult, SKILLS } from './srs.js';
+import { applyResult, SKILLS, VOCAB_SKILL } from './srs.js';
 import { pickPhraseOfDay, dayKey } from './pod.js';
 import { tierBar, holdHighWater, itemsBar, TIER_ORDER } from './progress.js';
 
@@ -28,6 +28,8 @@ export const state = {
   notes: new Map(), // itemId -> soundalike
   bars: {}, // skill -> high-water percentage shown
   pod: [], // phrase of the day rows, newest first: { learner_id, day, item_id, said_at, understood, updated_at }
+  orders: new Map(), // word orders she has judged or that wait for her: decisionKey -> row (Vocab, 0.4.0)
+  ordersShared: null,
   lastSync: null,
   syncError: null,
   online: navigator.onLine,
@@ -78,6 +80,7 @@ export async function startUser(session) {
   state.notes = new Map(Object.entries(load('notes', {})));
   state.bars = load('bars', {});
   state.pod = load('pod', []);
+  state.orders = new Map(Object.entries(load('orders', {})));
   rebuildModel();
   emit();
   await syncAll();
@@ -116,6 +119,7 @@ async function doSync() {
     state.members = members;
     state.member = members.find((m) => m.user_id === state.user.id) || null;
     await syncPhraseOfDay();
+    await syncWordOrders();
     state.nativeRows = nativeRows;
     state.ownRows = ownRows;
     save('cache:members', members);
@@ -176,14 +180,22 @@ function saveNotesLocal() {
 function outbox() {
   const box = load('outbox', { progress: {}, log: [], notes: {} });
   box.pod = box.pod || {};
+  box.orders = box.orders || {};
   return box;
 }
 
 async function flushOutbox() {
   const box = outbox();
-  const progressRows = Object.values(box.progress);
+  // Rows for the five original skills first. Vocab rows go separately, so if the database
+  // hasn't been updated for them yet (schema.sql, 0.4.0) they wait here without holding anything up.
+  const allRows = Object.values(box.progress);
+  const isCore = (r) => SKILLS.includes(r.skill);
+  const progressRows = allRows.filter(isCore);
+  const extraRows = allRows.filter((r) => !isCore(r));
   const notes = Object.entries(box.notes).map(([item_id, v]) => ({ user_id: state.user.id, item_id, soundalike: v.soundalike, updated_at: v.updatedAt }));
   await flushPhraseOfDay(box);
+  await flushWordOrders(box);
+  if (extraRows.length) await flushExtraProgress(extraRows);
   if (!progressRows.length && !box.log.length && !notes.length) return;
   if (progressRows.length) await api.upsertProgress(progressRows);
   if (box.log.length) await api.insertLog(box.log);
@@ -202,7 +214,81 @@ async function flushOutbox() {
 
 export function pendingCount() {
   const b = outbox();
-  return Object.keys(b.progress).length + b.log.length + Object.keys(b.notes).length;
+  return Object.keys(b.progress).length + b.log.length + Object.keys(b.notes).length + Object.keys(b.orders).length;
+}
+
+async function flushExtraProgress(rows) {
+  try {
+    await api.upsertProgress(rows);
+    const now = outbox();
+    for (const r of rows) {
+      const k = `${r.item_id}|${r.skill}`;
+      if (now.progress[k] && now.progress[k].updated_at === r.updated_at) delete now.progress[k];
+    }
+    save('outbox', now);
+    state.vocabShared = true;
+  } catch (e) {
+    state.vocabShared = false;
+    console.warn('Vocab progress kept on this phone until the database is updated (schema.sql 0.4.0)', e);
+  }
+}
+
+// ---- Word orders (Vocab) ------------------------------------------------------------
+// Orders he builds that aren't listed wait for her; she approves or rejects them, and the
+// syllabus's drafted alternatives too. Never blocks the rest of sync.
+
+async function flushWordOrders(box) {
+  const rows = Object.values(box.orders || {});
+  if (!rows.length) return;
+  try {
+    await api.upsertWordOrders(rows, { learnerOnly: !(state.member && state.member.role === 'native') });
+    const now = outbox();
+    for (const r of rows) if (now.orders && now.orders[r.id] && now.orders[r.id].updated_at === r.updated_at) delete now.orders[r.id];
+    save('outbox', now);
+    state.ordersShared = true;
+  } catch (e) {
+    state.ordersShared = false;
+    console.warn('Word orders kept on this phone until the word_orders table is set up', e);
+  }
+}
+
+async function syncWordOrders() {
+  try {
+    const rows = await api.fetchWordOrders();
+    for (const r of rows) {
+      const mine = state.orders.get(r.id);
+      if (!mine || Date.parse(r.updated_at) >= Date.parse(mine.updated_at || 0)) state.orders.set(r.id, r);
+    }
+    save('orders', Object.fromEntries(state.orders));
+    state.ordersShared = true;
+  } catch (e) {
+    state.ordersShared = false;
+    console.warn('Word orders not available from the server yet', e);
+  }
+}
+
+function saveOrder(row) {
+  row.updated_at = new Date().toISOString();
+  state.orders.set(row.id, row);
+  save('orders', Object.fromEntries(state.orders));
+  const box = outbox();
+  box.orders[row.id] = row;
+  save('outbox', box);
+  scheduleFlush();
+}
+
+/** He built an order nobody has judged: save it for her. */
+export function proposeOrder(target, order) {
+  const id = `${target.key}|${order.join(' ')}`;
+  if (state.orders.has(id)) return;
+  saveOrder({ id, target_key: target.key, item_id: target.itemId, order_text: order.join(' '), source: 'learner', status: 'pending' });
+}
+
+/** Her judgement on an order: 'approved' or 'rejected'. */
+export function decideOrder(target, order, status, source) {
+  const id = `${target.key}|${order.join(' ')}`;
+  const prev = state.orders.get(id);
+  saveOrder({ ...(prev || {}), id, target_key: target.key, item_id: target.itemId, order_text: order.join(' '), source: (prev && prev.source) || source, status, decided_at: new Date().toISOString() });
 }
 
 // ---- Phrase of the day ----------------------------------------------------------
@@ -332,6 +418,15 @@ export function stateMap() {
   return m;
 }
 
+/** Keep a record of an answer in the history without changing any progress (e.g. a context guess). */
+export function logOnly(itemId, skill, result, detail = {}) {
+  const now = Date.now();
+  const box = outbox();
+  box.log.push({ id: `${state.user.id.slice(0, 8)}-${now}-${Math.random().toString(36).slice(2, 8)}`, user_id: state.user.id, item_id: itemId, skill, result, tone_score: null, detail, at: new Date(now).toISOString() });
+  save('outbox', box);
+  scheduleFlush();
+}
+
 /** Record one answer. result: 'good' | 'close' | 'again'. */
 export function recordAnswer(itemId, skill, result, detail = {}) {
   const k = `${itemId}|${skill}`;
@@ -410,7 +505,7 @@ export function openTopicIds() {
 export function skillBars() {
   const best = bestMap();
   const out = {};
-  for (const skill of SKILLS) {
+  for (const skill of [...SKILLS, VOCAB_SKILL]) {
     const bar = tierBar(state.model, skill, best, state.bars[skill] || {});
     const k = `${bar.tier}`;
     const stored = state.bars[skill] && state.bars[skill][k];

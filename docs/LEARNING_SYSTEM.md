@@ -57,6 +57,18 @@ Written so far (0.4.0): Copper 298 items, Bronze 72, Silver 37, Gold 26, Platinu
 - Every displayed percentage is held at its high-water mark, so it never drops even if content is added.
 - After each session: up to three plain-English lines ("You can now say …", "You can now catch … when she says it") built from items that reached stage 1 in that session. If none, the topic's next can-do goal.
 
+## Vocab section (0.4.0)
+
+A separate section, approved by Noah on 17 Dec, for word order and vocabulary in context. Code: `src/vocab.js` (logic), `src/views/vocab.js` (screens).
+
+- **Sentences:** any phrase already met in a main skill, plus the nine sentence patterns (topic t62), which are open from the start. At most five new sentences a session, one of them a pattern.
+- **Build the sentence:** English shown; word tiles (split by longest match against the glossary, `tools/syllabus/vocab.py`, mirrored in `src/content.js`) plus one decoy (two for five or more tiles). Result: right = good; an unlisted order of exactly the right words = close (saved for Valerie, never wrong); a decoy or a missing word = again, with each tile marked against the nearest right order.
+- **Accepted orders:** the usual order, drafted alternatives (count until she rejects them) and his orders she approves. Her judgements live in `word_orders`.
+- **Patterns:** progress is per pattern; each review picks a different example sentence.
+- **Say it another way** (reviews only, about half the time, for sentences with a second wording); **same word, new sentence** (up to two a session, a sentence already met that shares a word); **guess from context** (up to two, a sentence not yet met with exactly one unknown word and that not a particle; logged only).
+- **Scheduling:** the same stages and intervals as everything else, under the skill `vocab`. Not part of Daily 15 or its review load. Its own level bar (same tier sizes) on the Vocab page.
+- If she corrects a sentence's wording, it is re-split into tiles and her version is the one right order.
+
 ## Daily 15
 
 `src/session.js`.

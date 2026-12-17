@@ -38,6 +38,8 @@ const SHELL = [
   'src/views/learner.js',
   'src/views/native.js',
   'src/views/practice.js',
+  'src/views/vocab.js',
+  'src/vocab.js',
   'content/syllabus.json',
   'manifest.webmanifest',
   'art/bamboo.svg',

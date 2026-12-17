@@ -7,6 +7,8 @@ Newest first. "Noah" = owner decision. "Claude" = routine decision made during d
 - **Noah:** Rework the levels before building the Vocab section. Platinum = about 98% coverage of natural spoken Hong Kong Cantonese. Approved: Copper 400 / Bronze 1,200 / Silver 2,500 / Gold 5,000 / Platinum 9,000 words, plus about 3,050 set phrases and 150 patterns; topic moves t14 to Copper, t17 and t20 to Bronze; new topics; tier bars count against planned tier size. (Alternatives offered: 2,500 at end of Gold; Platinum at 10,000.)
 - **Noah:** How courses teach Cantonese is the default baseline; Valerie's corrections always override.
 - **Claude:** 2,500 words at end of Silver rather than Gold, because that's roughly where everyday talk passes the 95% listening threshold. 9,000 for 98% is an estimate: no Cantonese coverage study exists; reasoning in LEVEL_PLAN.md.
+- **Noah:** build the Vocab section now and merge everything. Spec as agreed: build the sentence with decoys and pinpointed errors; every natural order accepted, unlisted ones saved for Valerie not marked wrong; sentence patterns; say it another way; tap a word; same word, new sentence; guess from context.
+- **Claude:** Vocab has its own skill (`vocab`) outside Daily 15, so it adds nothing to the daily review load (an audit thread found Daily 15 already overloaded). An unlisted order counts as "close". Context guesses are logged only. Patterns are open from the start in Vocab. The Vocab tab label is 詞彙 (question for Valerie).
 - **Claude:** first Copper batch drawn from HKCanCor frequencies (Cifu not reachable from the build environment yet). Topics already practised stay visible after reordering; seeded known words don't count as practised.
 
 ## 16 December 2026 (0.3.0)

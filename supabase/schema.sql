@@ -212,6 +212,38 @@ create policy "learner updates phrase of the day" on public.phrase_of_day
   for update to authenticated using (learner_id = auth.uid()) with check (learner_id = auth.uid());
 
 -- ---------------------------------------------------------------------------
+-- Vocab section (added in app 0.4.0).
+-- 1. Progress gains a sixth skill, 'vocab' (sentence building). Safe to run again.
+-- 2. Word orders: other ways of ordering a sentence's words. The course drafts some, he builds
+--    others; she judges each one. id = '<sentence key>|<words in order, space-separated>'.
+-- ---------------------------------------------------------------------------
+alter table public.progress drop constraint if exists progress_skill_check;
+alter table public.progress add constraint progress_skill_check
+  check (skill in ('listening', 'speaking', 'reading', 'typing', 'writing', 'vocab'));
+
+create table if not exists public.word_orders (
+  id text primary key,
+  target_key text not null,
+  item_id text not null,
+  order_text text not null,
+  source text not null check (source in ('syllabus', 'learner')),
+  status text not null check (status in ('pending', 'approved', 'rejected')),
+  decided_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.word_orders enable row level security;
+drop policy if exists "members read word orders" on public.word_orders;
+create policy "members read word orders" on public.word_orders
+  for select to authenticated using (public.is_member());
+-- He can only suggest (pending); she can suggest-and-decide or decide.
+drop policy if exists "members add word orders" on public.word_orders;
+create policy "members add word orders" on public.word_orders
+  for insert to authenticated with check (public.is_native() or (public.is_member() and status = 'pending'));
+drop policy if exists "native decides word orders" on public.word_orders;
+create policy "native decides word orders" on public.word_orders
+  for update to authenticated using (public.is_native()) with check (public.is_native());
+
+-- ---------------------------------------------------------------------------
 -- Audio storage: private bucket. Members can listen; only the native speaker uploads.
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public)

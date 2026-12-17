@@ -1,7 +1,8 @@
 // Her side: record requested phrases, approve or correct the wording.
 
 import { h, button, jyutping, toast, fill, add } from '../ui.js';
-import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase } from '../store.js';
+import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase, decideOrder } from '../store.js';
+import { ordersToCheck } from '../vocab.js';
 import { recordingQueue, INTERFACE_KIND } from '../content.js';
 import { listenControls } from './exercises.js';
 import { uploadAudio, audioBlob } from '../api.js';
@@ -73,6 +74,41 @@ function entryStatus(e) {
   return 'todo';
 }
 
+/**
+ * Word orders for her to judge (Vocab): other ways of ordering a sentence's words that the
+ * course suggests, and orders he built that weren't listed. Hers is the final say.
+ */
+function wordOrdersCard() {
+  const list = ordersToCheck(state.model, state.orders);
+  if (!list.length) return null;
+  const name = learnerName();
+  const jpOf = (order, tiles) => order.map((w) => (tiles.find((t) => t.h === w) || {}).j || '').join(' ');
+  const card = h('section.card.orders-card',
+    h('h2.section-title', 'Word orders to check'),
+    h('p.meta', `Cantonese often allows more than one word order. Is each of these natural? ${name} is marked right for the ones you say yes to.`)
+  );
+  const ul = h('ul.order-list');
+  for (const { target, order, source } of list.slice(0, 30)) {
+    const li = h('li.order-row',
+      h('p.english', target.english),
+      h('p.meta', 'Usual order: ', h('span', { lang: 'zh-HK' }, target.orders[0].join(''))),
+      h('p.order-new', { lang: 'zh-HK' }, order.join(''), ' ', h('span.meta', jpOf(order, target.tiles))),
+      h('p.meta', source === 'learner' ? `${name} built this order.` : 'Suggested by the course.'),
+      h('div.actions.actions-start',
+        button('Natural', () => decide('approved'), { kind: 'secondary' }),
+        button('Not natural', () => decide('rejected'), { kind: 'secondary' })
+      )
+    );
+    const decide = (status) => {
+      decideOrder(target, order, status, source);
+      li.replaceChildren(h('p.meta', status === 'approved' ? `Saved: natural. ${order.join('')}` : `Saved: not natural. ${order.join('')}`));
+    };
+    add(ul, li);
+  }
+  add(card, ul);
+  return card;
+}
+
 export function renderNativeHome(main) {
   const q = queue();
   const todo = q.filter((e) => entryStatus(e) !== 'done');
@@ -86,6 +122,7 @@ export function renderNativeHome(main) {
   fill(main, 
     h('header.page-head', h('p.eyebrow', `Hello${state.member ? `, ${state.member.display_name}` : ''}`), h('h1', 'Recordings')),
     phraseCard(),
+    wordOrdersCard(),
     h('section.card.hero.hero-bamboo',
       h('p', `${learnerName()} learns from your voice. Say each phrase the way you naturally would at home, then confirm the wording or fix it. Your version always wins.`),
       first ? h('div.actions.actions-start', button(todo.length === q.length ? 'Start recording' : 'Carry on', () => navigate(`#/record/${encodeURIComponent(entryId(first))}`))) : h('p', 'Everything here is recorded and checked. Thank you.')
