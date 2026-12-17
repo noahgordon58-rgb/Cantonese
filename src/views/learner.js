@@ -1,7 +1,7 @@
 // Learner screens: Today, Topics, a topic, Your words, You.
 
 import { h, button, tierBar, jyutping, draftBadge, toast, fill, add } from '../ui.js';
-import { state, skillBars, openTopicIds, topicBar, ownWordsBar, bestMap, exportAll, pendingCount, syncAll, setSoundalike, editOwnWord, phraseOfDay, podSaid, podUnderstood } from '../store.js';
+import { state, skillBars, openTopicIds, topicBar, ownWordsBar, bestMap, exportAll, pendingCount, syncAll, setSoundalike, editOwnWord, phraseOfDay, podSaid, podUnderstood, recentHeard, lastHeard } from '../store.js';
 import { SKILLS, SKILL_LABELS } from '../srs.js';
 import { OWN_TOPIC_ID, INTERFACE_KIND } from '../content.js';
 import { labeler } from '../labelview.js';
@@ -55,8 +55,10 @@ function phraseOfDayCard() {
       return fill(card, title, h('p.meta', 'Once you have practised a few phrases, one a day appears here to say to her for real.'));
     }
     const item = state.model.byId.get(row.item_id);
+    const heard = lastHeard(row.item_id, row.day);
     let ask;
-    if (row.understood === true) ask = h('p.pod-done', `${her} understood. That one is yours now.`);
+    if (heard) ask = h('p.pod-done', `${her} heard you say it: ${HEARD_SAID[heard.verdict]}.`, heard.note ? ` “${heard.note}”` : '');
+    else if (row.understood === true) ask = h('p.pod-done', `${her} understood. That one is yours now.`);
     else if (row.understood === false) ask = h('p.pod-done', "No problem. It's gone into Struggling for some extra practice.");
     else if (row.said_at) {
       ask = h('div',
@@ -84,6 +86,33 @@ function phraseOfDayCard() {
   return card;
 }
 
+const HEARD_SAID = { right: 'right ✓', close: 'nearly', wrong: 'not quite yet' };
+
+/**
+ * What she heard him say for real in the last week, with her notes (0.6.0). Each one has
+ * already counted in his practice: right as a real-life answer, nearly as "close", not right
+ * into Struggling.
+ */
+function fromHerCard() {
+  const list = recentHeard(7);
+  if (!list.length) return null;
+  const her = herName();
+  const seen = new Set();
+  const rows = list.filter((r) => !seen.has(r.item_id) && seen.add(r.item_id)).slice(0, 8);
+  return h('section.card.from-her',
+    h('h2.section-title', `${her} heard you`),
+    h('ul.heard-list', rows.map((r) => {
+      const it = state.model.byId.get(r.item_id);
+      return h(`li.heard-item.heard-${r.verdict}`,
+        h('span.heard-face', it.hanzi ? h('span', { lang: 'zh-HK' }, it.hanzi) : null, h('span.meta', ` ${it.english}`)),
+        h('span.heard-verdict', HEARD_SAID[r.verdict]),
+        r.note ? h('p.heard-note', `“${r.note}”`) : null
+      );
+    })),
+    h('p.meta', rows.some((r) => r.verdict !== 'right') ? 'The ones that weren’t right yet are in Struggling for a bit of extra practice.' : 'Each one counts as real practice.')
+  );
+}
+
 export function renderToday(main) {
   const L = labeler();
   const bars = skillBars();
@@ -109,6 +138,7 @@ export function renderToday(main) {
       )
     ),
     phraseOfDayCard(),
+    fromHerCard(),
     h('section.card',
       h('h2.section-title', 'Your level'),
       SKILLS.map((s) => tierBar(L(`skill:${s}`, SKILL_LABELS[s]), bars[s], { locked: lockNote[s], english: SKILL_LABELS[s] }))

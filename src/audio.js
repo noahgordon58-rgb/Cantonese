@@ -1,5 +1,7 @@
 // Microphone recording, decoding and playback.
 
+import { silenceDetector, rms } from './silence.js';
+
 let ctx = null;
 let stream = null;
 let recording = false;
@@ -44,9 +46,10 @@ function pickMime() {
  * Start recording. Returns { stop(): Promise<{ blob, pcm }>, level(): number 0..1, cancel() }.
  * pcm is the raw microphone signal ({ samples, sampleRate }), captured in parallel so pitch
  * analysis never depends on the browser being able to decode a compressed recording.
- * Stops by itself after maxSeconds.
+ * Stops by itself after maxSeconds, and (0.6.0) once the speaker has finished: pass
+ * autoStop: { silenceMs, ... } (see silence.js), or autoStop: false to keep recording until tapped.
  */
-export async function startRecording({ maxSeconds = 15, onAutoStop } = {}) {
+export async function startRecording({ maxSeconds = 15, onAutoStop, autoStop = {} } = {}) {
   const s = await getStream();
   const mime = pickMime();
   const rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
@@ -69,7 +72,18 @@ export async function startRecording({ maxSeconds = 15, onAutoStop } = {}) {
   const proc = ac.createScriptProcessor(4096, 1, 1);
   const mute = ac.createGain();
   mute.gain.value = 0;
-  proc.onaudioprocess = (e) => pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  // Runs off the audio clock, so it keeps working when the screen dims (unlike animation frames).
+  const detector = autoStop ? silenceDetector(autoStop) : null;
+  let autoStopped = false;
+  proc.onaudioprocess = (e) => {
+    const block = new Float32Array(e.inputBuffer.getChannelData(0));
+    pcmChunks.push(block);
+    if (!detector || autoStopped || rec.state !== 'recording') return;
+    if (detector.push(rms(block), (block.length / ac.sampleRate) * 1000) === 'stop') {
+      autoStopped = true;
+      onAutoStop ? onAutoStop() : rec.stop();
+    }
+  };
   src.connect(proc);
   proc.connect(mute);
   mute.connect(ac.destination);
@@ -87,9 +101,9 @@ export async function startRecording({ maxSeconds = 15, onAutoStop } = {}) {
   rec.start();
   recording = true;
   const timer = setTimeout(() => {
-    if (rec.state === 'recording') {
-      rec.stop();
-      onAutoStop && onAutoStop();
+    if (rec.state === 'recording' && !autoStopped) {
+      autoStopped = true;
+      onAutoStop ? onAutoStop() : rec.stop();
     }
   }, maxSeconds * 1000);
 

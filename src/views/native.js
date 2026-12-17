@@ -1,7 +1,8 @@
 // Her side: record requested phrases, approve or correct the wording.
 
 import { h, button, jyutping, toast, fill, add } from '../ui.js';
-import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase, decideOrder, fixOrder } from '../store.js';
+import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase, decideOrder, fixOrder, learntOn, addHeardCheck, lastHeard } from '../store.js';
+import { dayKey } from '../pod.js';
 import { ordersToCheck } from '../vocab.js';
 import { recordingQueue, INTERFACE_KIND } from '../content.js';
 import { listenControls } from './exercises.js';
@@ -19,8 +20,13 @@ function learnerName() {
 function queue() {
   // Her list covers every topic the learner can see, plus the next one so she can work ahead.
   const open = openTopicIdsForNative();
-  return recordingQueue(state.model, open);
+  // His notebook words that are also course phrases are the same thing to her: she records and
+  // checks the course one once, and it counts for both (0.6.0).
+  const course = new Set(state.model.items.filter((i) => !i.own && !i.retired).map((i) => bare(i.draft.hanzi)));
+  return recordingQueue(state.model, open).filter((e) => !(e.kind === 'item' && e.item.own && e.item.hanzi && course.has(bare(e.item.draft.hanzi))));
 }
+
+const bare = (t) => (t || '').replace(/[。，！？.,!?、\s]/g, '');
 
 function openTopicIdsForNative() {
   const ordered = [...state.model.topics].sort((a, b) => a.order - b.order).filter((t) => t.status === 'detailed');
@@ -39,6 +45,58 @@ function openTopicIdsForNative() {
   return out.length ? [...out, ...iface] : openTopicIds();
 }
 
+const VERDICTS = [
+  ['right', 'Right'],
+  ['close', 'Nearly'],
+  ['wrong', 'Not right'],
+];
+const VERDICT_SAID = { right: 'right', close: 'nearly right', wrong: 'not right' };
+
+/**
+ * "Did he say it right?" for a phrase she heard him use. Her verdict goes to his side: right
+ * counts as a real-life answer, nearly brings it back a little sooner, not right sends it to his
+ * Struggling practice. One tap picks; an optional note, then Send.
+ */
+function heardControl(item, { since } = {}) {
+  const name = learnerName();
+  const wrap = h('div.heard');
+  const draw = () => {
+    const last = lastHeard(item.id, since);
+    if (last) {
+      fill(wrap,
+        h(`p.heard-done.heard-done-${last.verdict}`, `You heard ${name} say it: ${VERDICT_SAID[last.verdict]}.`, last.note ? ` “${last.note}”` : ''),
+        button('Heard it again', () => ask(), { kind: 'link' })
+      );
+    } else ask(true);
+  };
+  const ask = (first) => {
+    fill(wrap,
+      h('p.prompt-small', first ? `Heard ${name} use it? How was it?` : 'How was it this time?'),
+      h('div.actions.actions-start.heard-row', VERDICTS.map(([v, label]) => button(label, () => pick(v), { kind: 'secondary' })))
+    );
+  };
+  const pick = (verdict) => {
+    const note = h('input.input', { name: 'note', placeholder: verdict === 'right' ? 'Optional note' : 'Optional: what was off (tone, a sound, a word)', autocomplete: 'off', 'aria-label': 'Note' });
+    const send = (withNote) => {
+      try {
+        addHeardCheck(item.id, verdict, withNote ? note.value : '');
+        draw();
+      } catch (err) {
+        console.error(err);
+        toast("Couldn't save that yet. Try again in a moment.", { kind: 'error' });
+      }
+    };
+    fill(wrap,
+      h('p.prompt-small', `${VERDICTS.find((x) => x[0] === verdict)[1]}.`),
+      h('form', { onsubmit: (e) => { e.preventDefault(); send(true); } },
+        h('label.field', h('span.field-label', `Note for ${name}`), note),
+        h('div.actions.actions-start', button('Send', null, { type: 'submit' }), button('Back', () => ask(true), { kind: 'link' })))
+    );
+  };
+  draw();
+  return wrap;
+}
+
 /** The phrase he is trying on her today, so she can listen out for it. */
 function phraseCard() {
   const row = partnersPhrase();
@@ -46,20 +104,55 @@ function phraseCard() {
   const item = state.model.byId.get(row.item_id);
   if (!item) return null;
   const name = learnerName();
-  const status = row.understood === true
-    ? `${name} said it and you understood. 👏`
-    : row.understood === false
-      ? `${name} said it, but it didn't land. It's gone into ${name}'s practice list for extra work.`
-      : row.said_at
-        ? `${name} has said it to you today.`
-        : `Listen out for it: ${name} will try it on you today.`;
-  return h('section.card.pod',
-    h('h2.section-title', `${name}'s phrase of the day`),
+  const today = row.day === dayKey();
+  const heard = lastHeard(item.id, row.day);
+  const status = heard
+    ? null
+    : row.understood === true
+      ? `${name} says you understood. 👏`
+      : row.understood === false
+        ? `${name} says it didn't land. It's gone into ${name}'s practice list for extra work.`
+        : row.said_at
+          ? `${name} says they've tried it on you today.`
+          : null;
+  return h('section.card.pod.pod-native',
+    h('p.eyebrow', today ? 'Listen out for it' : 'From yesterday'),
+    h('h2.section-title', today ? `${name} will try to say this to you today` : `${name} tried to say this to you yesterday`),
     item.hanzi ? h('div.hanzi.pod-hanzi', { lang: 'zh-HK' }, item.hanzi) : null,
     item.jyutping ? jyutping(item.jyutping) : null,
     h('p.english', item.english),
     listenControls(item),
-    h('p.meta', status)
+    h('p.meta', `Give ${name} a natural chance to say it. Don't prompt them.`),
+    status ? h('p.meta', status) : null,
+    heardControl(item, { since: row.day })
+  );
+}
+
+/** What he learnt today (and yesterday), so she can use those words with him. */
+function newTodayCard() {
+  const name = learnerName();
+  const todayItems = learntOn(dayKey());
+  const yesterdayItems = learntOn(dayKey(new Date(Date.now() - 86400000)));
+  if (!todayItems.length && !yesterdayItems.length) {
+    return h('section.card.new-today',
+      h('h2.section-title', `New for ${name} today`),
+      h('p.meta', `Nothing new yet today. When ${name} learns new phrases, they appear here so you can use them at home.`),
+      state.herSideShared === false ? h('p.meta', 'This needs the latest database update (see setup notes).') : null
+    );
+  }
+  const list = (items) => h('ul.new-list', items.map((it) => h('li.new-row',
+    h('div.new-face',
+      it.hanzi ? h('span.new-hanzi', { lang: 'zh-HK' }, it.hanzi) : null,
+      it.jyutping ? jyutping(it.jyutping) : null,
+      h('p.english', it.english)
+    ),
+    heardControl(it, { since: dayKey(new Date(Date.now() - 86400000)) })
+  )));
+  return h('section.card.new-today',
+    h('h2.section-title', `New for ${name} today`),
+    h('p.meta', `Try using these with ${name} today, at normal speed. When you hear ${name} use one, tap how it went: it goes straight into their practice.`),
+    todayItems.length ? list(todayItems) : h('p.meta', 'Nothing new yet today.'),
+    yesterdayItems.length ? h('details.new-earlier', h('summary', 'Yesterday’s'), list(yesterdayItems)) : null
   );
 }
 
@@ -146,6 +239,8 @@ function wordMeaningsCard() {
   const open = new Set(openTopicIdsForNative());
   const words = [];
   const seen = new Set();
+  // A word she has already approved as a phrase of its own (e.g. 我, 食飯) is already checked.
+  for (const it of state.model.items) if (it.approved && it.hanzi) seen.add(bare(it.hanzi));
   for (const it of state.model.items) {
     if (it.retired || it.own || !open.has(it.topicId)) continue;
     for (const t of it.tiles || []) {
@@ -207,6 +302,7 @@ export function renderNativeHome(main) {
   fill(main, 
     h('header.page-head', h('p.eyebrow', `Hello${state.member ? `, ${state.member.display_name}` : ''}`), h('h1', 'Recordings')),
     phraseCard(),
+    newTodayCard(),
     wordOrdersCard(),
     wordMeaningsCard(),
     h('section.card.hero.hero-bamboo',
@@ -222,7 +318,8 @@ export function renderNativeHome(main) {
             h(`span.dot.dot-${st}`, { 'aria-label': st === 'done' ? 'Done' : st === 'part' ? 'Started' : 'To do' }),
             h('span.rec-main', { lang: 'zh-HK' }, e.kind === 'item' ? e.item.hanzi || e.item.english : e.kind === 'dialogue' ? `Dialogue: ${e.dialogue.title}` : 'The six tones'),
             h('span.rec-sub', e.kind === 'item' ? e.item.english : ''),
-            e.kind === 'item' && e.item.checkWithHer && st !== 'done' ? h('span.badge.badge-q', 'Question') : null
+            st === 'part' && nativeRow(entryId(e)) && nativeRow(entryId(e)).approved ? h('span.badge.badge-ok', 'Record only') : null,
+            e.kind === 'item' && e.item.checkWithHer && st !== 'done' && !(nativeRow(entryId(e)) || {}).approved ? h('span.badge.badge-q', 'Question') : null
           ));
         }))
       )
@@ -253,7 +350,7 @@ export function renderRecord(main, { id }) {
       item.jyutping ? jyutping(item.jyutping, { large: true }) : null,
       h('p.english', item.english),
       item.usageNote ? h('p.meta', item.usageNote) : null,
-      item.checkWithHer ? h('div.question', h('strong', 'Question for you: '), item.checkWithHer) : null
+      item.checkWithHer && !existing.approved ? h('div.question', h('strong', 'Question for you: '), item.checkWithHer) : null
     );
   } else if (entry.kind === 'dialogue') {
     add(body, 
@@ -298,6 +395,8 @@ export function renderRecord(main, { id }) {
         recordButton({
           label: 'Tap to record',
           maxSeconds: entry.kind === 'dialogue' ? 120 : 20,
+          // Pauses are part of a dialogue and of the six tones, so wait longer before stopping.
+          autoStop: entry.kind === 'item' ? { silenceMs: 1500 } : { silenceMs: 3000, noSpeechMs: 10000 },
           onBlob: async (blob, pcm) => {
             takes[kind] = blob;
             pitches[kind] = pcm ? pitchSummary(pcm) : null;
@@ -337,7 +436,17 @@ export function renderRecord(main, { id }) {
     change.setAttribute('aria-pressed', String(!correction.hidden));
   };
   setApproved(approved);
-  add(form, h('div.wording', h('h3', 'Is this how you would say it?'), h('div.toggle-row', yes, change), correction));
+  const wording = h('div.wording', h('h3', 'Is this how you would say it?'), h('div.toggle-row', yes, change), correction);
+  // Already checked: don't ask again, just say so (she can still change it). 0.6.0
+  if (existing.approved) {
+    wording.hidden = true;
+    const done = h('div.wording-done',
+      h('p', '✓ You have already checked the wording.'),
+      button('Change it', () => { wording.hidden = false; done.remove(); }, { kind: 'link' })
+    );
+    add(form, done);
+  }
+  add(form, wording);
 
   const saveBtn = button(nextEntry ? 'Save and next' : 'Save', null, { type: 'submit' });
   add(form, h('div.actions', saveBtn));

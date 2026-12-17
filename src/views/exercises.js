@@ -424,6 +424,7 @@ function syllableFeedback(item, a) {
       h('p.prompt-small', 'Try just this one'),
       recordButton({
         maxSeconds: 4,
+        autoStop: { silenceMs: 700, minSpeechMs: 150 },
         label: `Say “${s.text}”`,
         onBlob: async (blob, pcm) => {
           const r = pcm ? assessSyllable(s.text, pcm) : null;
@@ -451,7 +452,11 @@ export function micErrorText(e) {
 }
 
 /** Tap to record, tap to stop. Shows a live level ring. */
-export function recordButton({ onBlob, onError, maxSeconds = 12, label = 'Tap and speak' }) {
+/**
+ * The record button. It stops by itself when you stop talking (0.6.0); tapping again stops it
+ * straight away. autoStop: options for silence.js, or false to record until tapped.
+ */
+export function recordButton({ onBlob, onError, maxSeconds = 12, label = 'Tap and speak', autoStop = {} }) {
   let rec = null;
   let raf = 0;
   const ring = h('span.rec-ring');
@@ -480,7 +485,7 @@ export function recordButton({ onBlob, onError, maxSeconds = 12, label = 'Tap an
     try {
       audio.stop();
       audio.audioContext(); // create/resume inside the tap itself: iPhones require this
-      rec = await audio.startRecording({ maxSeconds, onAutoStop: () => rec && finish() });
+      rec = await audio.startRecording({ maxSeconds, autoStop, onAutoStop: () => rec && finish() });
     } catch (e) {
       console.error(e);
       onError ? onError(e) : toast(micErrorText(e), { kind: 'error' });
@@ -488,7 +493,7 @@ export function recordButton({ onBlob, onError, maxSeconds = 12, label = 'Tap an
     }
     btn.classList.add('recording');
     btn.setAttribute('aria-label', 'Stop recording');
-    caption.textContent = 'Tap to stop';
+    caption.textContent = autoStop ? 'Listening… stops when you finish' : 'Tap to stop';
     const tick = () => {
       if (!rec) return;
       ring.style.transform = `scale(${1 + rec.level() * 0.6})`;

@@ -1,6 +1,6 @@
 # Features
 
-*Last updated: 17 December 2026.* Status key: **Built and tested** (automated tests pass), **Built, untested on real devices** (works in desktop Chrome tests, not yet tried on the actual phones), **Proposed**.
+*Last updated: 17 December 2026 (0.6.0).* Status key: **Built and tested** (automated tests pass), **Built, untested on real devices** (works in desktop Chrome tests, not yet tried on the actual phones), **Proposed**.
 
 Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supabase project. Every feature below is therefore at most "built, tested in Chrome with stand-ins".
 
@@ -29,6 +29,9 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Practice by skill or by topic | Built | |
 | Focus picker: Recap, Mix, New (max 10, each rechecked), Struggling; on Today and topic pages (0.3.0) | Built, unit- and browser-tested | |
 | Auto-balance of new phrases against review load, no visible counts (0.3.0) | Built, unit-tested | |
+| Recording stops by itself when you stop talking; tap still stops it (0.6.0) | Built, unit- and browser-tested | Untested on real phones and noisy rooms |
+| Her side: "Noah will try to say this today" and "New for Noah today" (0.6.0) | Built, browser-tested with a stand-in server | Needs schema.sql re-run |
+| Her side: Right / Nearly / Not right on phrases she hears him use, with a note; counts in his practice; "Valerie heard you" on his Today (0.6.0) | Built, browser-tested | Needs schema.sql re-run |
 | Phrase of the day for Valerie on both sides (0.3.0) | Built, browser-tested with a stand-in server | Needs `schema.sql` re-run for her side to see it |
 | Gradually-Cantonese labels: English → Jyutping → characters as each word is learnt; press and hold for English (0.3.0) | Built, unit- and browser-tested | 33 interface words await Valerie's check |
 | Tier bar per skill (Copper to Platinum), never drops; tier-up at about 90% (0.3.0) | Built, unit-tested | Counts syllabus phrases only; passed tiers locked in |

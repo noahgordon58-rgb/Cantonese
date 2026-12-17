@@ -2,6 +2,11 @@
 
 Newest first. "Noah" = owner decision. "Claude" = routine decision made during development, open to change.
 
+## 17 December 2026 (0.6.0)
+
+- **Noah:** recording should stop by itself when he stops speaking. Her side should show what he'll try to say today, list what he learnt today so she can use it, and let her say whether he used it correctly, feeding back to his side. She shouldn't be asked to check things she already checked.
+- **Claude:** silence before stopping: 1.5 s for phrases, 3 s for dialogues and the tone set, 0.7 s for one syllable; tap still stops at once. Her verdicts use the same grading as his own "Did she understand?" (Right = real-life speaking answer, Nearly = close, Not right = Struggling, never lowers progress). "New today" = first meeting with a phrase in a session (intro), not notebook words he already knew. Open to change.
+
 ## 17 December 2026 (0.5.0, audit)
 
 - **Noah:** Daily reviews cover listening and speaking only; each phrase is one card that alternates between them. Reading, typing and writing stay as optional practice. Goal: conversational fluency in about 18 months.

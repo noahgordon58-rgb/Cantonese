@@ -31,6 +31,9 @@ export const state = {
   pod: [], // phrase of the day rows, newest first: { learner_id, day, item_id, said_at, understood, updated_at }
   orders: new Map(), // word orders she has judged or that wait for her: decisionKey -> row (Vocab, 0.4.0)
   ordersShared: null,
+  learnt: [], // phrases he learnt, with the day: { learner_id, item_id, day } (her side, 0.6.0)
+  heard: [], // her verdicts on phrases she heard him use: { id, learner_id, item_id, verdict, note, at }
+  herSideShared: null, // false until the 0.6.0 tables exist
   lastSync: null,
   syncError: null,
   online: navigator.onLine,
@@ -91,6 +94,8 @@ export async function startUser(session) {
   state.bars = load('bars', {});
   state.pod = load('pod', []);
   state.orders = new Map(Object.entries(load('orders', {})));
+  state.learnt = load('learnt', []);
+  state.heard = load('heard', []);
   rebuildModel();
   emit();
   await syncAll();
@@ -102,6 +107,8 @@ export function stopUser() {
   state.progress = new Map();
   state.notes = new Map();
   state.pod = [];
+  state.learnt = [];
+  state.heard = [];
   emit();
 }
 
@@ -130,6 +137,7 @@ async function doSync() {
     state.member = members.find((m) => m.user_id === state.user.id) || null;
     await syncPhraseOfDay();
     await syncWordOrders();
+    await syncHerSide();
     state.nativeRows = nativeRows;
     state.ownRows = ownRows;
     save('cache:members', members);
@@ -139,6 +147,7 @@ async function doSync() {
     if (state.member && state.member.role === 'learner') {
       const [rows, notes] = await Promise.all([api.fetchProgress(), api.fetchNotes()]);
       mergeServerProgress(rows);
+      applyHeardChecks();
       for (const n of notes) if (n.soundalike != null && !state.notes.has(n.item_id)) state.notes.set(n.item_id, n.soundalike);
       saveNotesLocal();
       await flushOutbox();
@@ -191,6 +200,8 @@ function outbox() {
   const box = load('outbox', { progress: {}, log: [], notes: {} });
   box.pod = box.pod || {};
   box.orders = box.orders || {};
+  box.learnt = box.learnt || {};
+  box.heard = box.heard || {};
   return box;
 }
 
@@ -205,6 +216,7 @@ async function flushOutbox() {
   const notes = Object.entries(box.notes).map(([item_id, v]) => ({ user_id: state.user.id, item_id, soundalike: v.soundalike, updated_at: v.updatedAt }));
   await flushPhraseOfDay(box);
   await flushWordOrders(box);
+  await flushHerSide(box);
   if (extraRows.length) await flushExtraProgress(extraRows);
   if (!progressRows.length && !box.log.length && !notes.length) return;
   if (progressRows.length) await api.upsertProgress(progressRows);
@@ -224,7 +236,7 @@ async function flushOutbox() {
 
 export function pendingCount() {
   const b = outbox();
-  return Object.keys(b.progress).length + b.log.length + Object.keys(b.notes).length + Object.keys(b.orders).length;
+  return Object.keys(b.progress).length + b.log.length + Object.keys(b.notes).length + Object.keys(b.orders).length + Object.keys(b.learnt).length + Object.keys(b.heard).length;
 }
 
 async function flushExtraProgress(rows) {
@@ -399,6 +411,161 @@ export function podUnderstood(yes) {
   savePod({ ...row, said_at: row.said_at || new Date().toISOString(), understood: yes });
   if (yes) recordAnswer(row.item_id, 'speaking', 'good', { source: 'phrase-of-the-day' });
   else flagStruggling(row.item_id, 'speaking', 'phrase-of-the-day');
+}
+
+// ---- Her side: what he learnt today, and what she heard him say (0.6.0) -------------------
+// Like phrase of the day, this never blocks the rest of sync: until the tables exist
+// (schema.sql 0.6.0) everything stays on the phone that made it and is sent later.
+
+const LEARNT_DAYS = 14;
+
+async function flushHerSide(box) {
+  const learnt = Object.values(box.learnt || {});
+  const heard = Object.values(box.heard || {});
+  if (!learnt.length && !heard.length) return;
+  try {
+    if (learnt.length) await api.upsertLearnt(learnt);
+    if (heard.length) await api.insertHeardChecks(heard);
+    const now = outbox();
+    for (const r of learnt) delete now.learnt[r.item_id];
+    for (const r of heard) delete now.heard[r.id];
+    save('outbox', now);
+    state.herSideShared = true;
+  } catch (e) {
+    state.herSideShared = false;
+    console.warn('Kept on this phone until the learnt_items and heard_checks tables are set up (schema.sql 0.6.0)', e);
+  }
+}
+
+async function syncHerSide() {
+  try {
+    const since = dayKey(new Date(Date.now() - LEARNT_DAYS * 86400000));
+    const [learnt, heard] = await Promise.all([api.fetchLearnt(since), api.fetchHeardChecks()]);
+    const byItem = new Map(state.learnt.map((r) => [r.item_id, r]));
+    for (const r of learnt) byItem.set(r.item_id, r);
+    state.learnt = [...byItem.values()].filter((r) => r.day >= since);
+    const byId = new Map(state.heard.map((r) => [r.id, r]));
+    for (const r of heard) byId.set(r.id, r);
+    state.heard = [...byId.values()].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 500);
+    save('learnt', state.learnt);
+    save('heard', state.heard);
+    state.herSideShared = true;
+  } catch (e) {
+    state.herSideShared = false;
+    console.warn('Her side not available from the server yet', e);
+  }
+}
+
+/** He has just met a phrase for the first time: note the day so she sees it under "New today". */
+export function markLearnt(itemId) {
+  if (!state.user || !state.member || state.member.role !== 'learner') return;
+  if (state.learnt.some((r) => r.item_id === itemId)) return;
+  const row = { learner_id: state.user.id, item_id: itemId, day: dayKey(), updated_at: new Date().toISOString() };
+  state.learnt = [row, ...state.learnt];
+  save('learnt', state.learnt);
+  const box = outbox();
+  box.learnt[itemId] = row;
+  save('outbox', box);
+  scheduleFlush();
+}
+
+/** Phrases he learnt on a day (YYYY-MM-DD), newest first, as model items. */
+export function learntOn(day) {
+  return state.learnt
+    .filter((r) => r.day === day)
+    .sort((a, b) => ((a.updated_at || '') < (b.updated_at || '') ? 1 : -1))
+    .map((r) => state.model.byId.get(r.item_id))
+    .filter((it) => it && !it.retired && !it.iface);
+}
+
+function learnerId() {
+  const l = state.members.find((m) => m.role === 'learner');
+  return l ? l.user_id : null;
+}
+
+/**
+ * She heard him use a phrase for real. verdict: 'right' | 'close' | 'wrong'. Her word is final:
+ * on his phone, right counts as a real-life speaking answer, close as a "close" one (comes back
+ * a bit sooner), wrong puts it in Struggling without lowering anything.
+ */
+export function addHeardCheck(itemId, verdict, note) {
+  const learner = learnerId();
+  if (!learner) throw new Error('No learner account found yet');
+  const now = Date.now();
+  const row = {
+    id: `${state.user.id.slice(0, 8)}-${now}-${Math.random().toString(36).slice(2, 8)}`,
+    learner_id: learner,
+    item_id: itemId,
+    verdict,
+    note: (note || '').trim() || null,
+    created_by: state.user.id,
+    at: new Date(now).toISOString(),
+  };
+  state.heard = [row, ...state.heard];
+  save('heard', state.heard);
+  const box = outbox();
+  box.heard[row.id] = row;
+  save('outbox', box);
+  scheduleFlush();
+  emit();
+  return row;
+}
+
+/** Her latest verdict on a phrase, optionally only from a given day on. */
+export function lastHeard(itemId, sinceDay) {
+  return state.heard.find((r) => r.item_id === itemId && (!sinceDay || dayKey(new Date(r.at)) >= sinceDay)) || null;
+}
+
+/** Her verdicts from the last few days, newest first (his side). */
+export function recentHeard(days = 7) {
+  const since = Date.now() - days * 86400000;
+  return state.heard.filter((r) => Date.parse(r.at) >= since && state.model.byId.has(r.item_id));
+}
+
+/**
+ * His side: turn each of her verdicts into progress, once. The check id is kept in the
+ * phrase's speaking state (which syncs) and on this phone, so neither phone applies it twice.
+ */
+function applyHeardChecks() {
+  if (!state.member || state.member.role !== 'learner') return;
+  const applied = new Set(load('heard-applied', []));
+  const todo = state.heard.filter((r) => r.learner_id === state.user.id && !applied.has(r.id)).sort((a, b) => (a.at < b.at ? -1 : 1));
+  if (!todo.length) return;
+  const box = outbox();
+  for (const c of todo) {
+    applied.add(c.id);
+    const k = `${c.item_id}|speaking`;
+    const prev = state.progress.get(k);
+    const seenIds = (prev && prev.state && prev.state.heardIds) || [];
+    if (seenIds.includes(c.id) || !state.model.byId.has(c.item_id)) continue;
+    const day = dayKey(new Date(c.at));
+    const pod = state.pod.find((r) => r.day === day && r.item_id === c.item_id && r.learner_id === state.user.id);
+    // He already marked today's phrase himself: her "right" or "close" confirms it, so it isn't
+    // counted twice; her "wrong" still sends it to Struggling.
+    const selfGraded = pod && pod.understood != null && c.verdict !== 'wrong';
+    const now = Date.now();
+    const iso = new Date(now).toISOString();
+    let entry;
+    if (c.verdict === 'wrong') {
+      const st = prev && prev.state ? { ...prev.state } : { stage: 0, due: now, reps: 0, lapses: 0, last: null, introduced: true };
+      st.flagged = now;
+      entry = { state: st, best: (prev && prev.best) || 0, updatedAt: now };
+    } else if (selfGraded) {
+      entry = { state: { ...((prev && prev.state) || {}) }, best: (prev && prev.best) || 0, updatedAt: now };
+    } else {
+      const { state: st, best } = applyResult(prev && prev.state, prev && prev.best, c.verdict === 'right' ? 'good' : 'close', now);
+      entry = { state: st, best: Math.max(best, (prev && prev.best) || 0), updatedAt: now };
+    }
+    entry.state.heardIds = [...seenIds, c.id].slice(-20);
+    putProgress(box, k, c.item_id, 'speaking', entry, iso);
+    logEntry(box, c.item_id, 'speaking', c.verdict === 'right' ? 'good' : c.verdict === 'close' ? 'close' : 'flag', { source: 'valerie-heard', check: c.id, note: c.note || null, counted: !selfGraded }, iso, now);
+    // Today's phrase: her verdict answers "Did she understand?" if he hasn't.
+    if (pod && pod.understood == null) savePod({ ...pod, said_at: pod.said_at || c.at, understood: c.verdict !== 'wrong' });
+  }
+  save('heard-applied', [...applied].slice(-1000));
+  saveProgressLocal();
+  save('outbox', box);
+  scheduleFlush();
 }
 
 /** Mark an item as struggling without moving its stage (e.g. she didn't understand it). */

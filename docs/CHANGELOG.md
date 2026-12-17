@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.5.0 (17 December 2026)
+## 0.5.0 (17 December 2026)## 0.6.0 (17 December 2026)
+
+Noah's requests of 17 Dec: recording, and Valerie's side.
+
+- **Recording stops by itself** about 1.5 seconds after you stop talking (Daily 15, her recordings, the one-syllable retry at 0.7 s). Tapping still stops it straight away. Dialogues and the six-tone set wait 3 seconds, since pauses are part of them. If nothing is said it gives up after 7 seconds (10 for dialogues). It learns the room's background noise as it goes, so it should cope with a TV on; untested on real phones. Logic in `src/silence.js`.
+- **Her side: "Noah will try to say this to you today"** leads her page, with a reminder not to prompt him. Her page now checks for updates every 2 minutes while open, so a phrase he picks after she opened the app still appears.
+- **Her side: "New for Noah today"** lists every phrase he met for the first time today (and yesterday's, folded away), so she can use them with him at home. His app records the day he first meets each phrase.
+- **Her verdict feeds his practice.** On today's phrase and every new phrase she can tap Right, Nearly or Not right, with an optional note. On his phone: Right counts as a real-life speaking answer, Nearly as "close" (back a bit sooner), Not right puts it in Struggling without lowering anything. The same rules as his own "Did she understand?" for the phrase of the day. Each verdict counts once, even across two phones; if he already answered "Did she understand?" himself, her Right isn't counted twice. His Today page gets a "Valerie heard you" card with her verdicts and notes from the last week.
+- **She isn't asked to check things twice:**
+  - A phrase she has approved but not yet recorded now says "Record only" on her list, and its page no longer asks "Is this how you would say it?" (a "Change it" link stays).
+  - His notebook words that are also course phrases (11 of them) no longer appear separately on her list; her recording and approval of the course phrase count for both.
+  - "Word meanings to check" skips a word she has already approved as a phrase of its own (e.g. 睇, 聽).
+- **Needs `supabase/schema.sql` run again** (new `learnt_items` and `heard_checks` tables). Until then everything works on each phone and waits to be shared.
+- No stored progress is changed or reset.
+- Tests: 75 unit tests (7 new), 74 browser checks (12 new).
+
 
 Fixes from the full app audit, approved by Noah on 17 Dec.
 

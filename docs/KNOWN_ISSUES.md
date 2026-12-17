@@ -13,6 +13,10 @@
 
 ## Not yet verified
 
+- **0.6.0 needs `supabase/schema.sql` run again** (`learnt_items`, `heard_checks`). Until then "New for Noah today" and her verdicts stay on the phone that made them.
+- **Auto-stop recording is untested on real phones.** Thresholds are set on synthetic audio. If it cuts him off mid-phrase or waits too long, the silence time is one number per screen (`autoStop` in `src/views/exercises.js` and `native.js`).
+- **"New today" starts from 0.6.0:** phrases he met before this version don't appear there.
+
 - **Level coverage figures for Gold and Platinum are estimates.** No published study gives Cantonese coverage figures; Copper and Bronze are measured on HKCanCor, a small late-1990s corpus (about 150,000 words). See LEVEL_PLAN.md.
 - **159 new Copper items (t38 to t43) and 6 interface words are drafts** for Valerie. Three carry questions (後尾 tone, 支/枝筆, 傻瓜).
 - **Vocab needs `supabase/schema.sql` run again** ('vocab' skill and the `word_orders` table). Until then his Vocab answers and new word orders stay on his phone and Valerie can't see them; they sync once it's run.
