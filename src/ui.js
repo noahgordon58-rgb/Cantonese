@@ -1,6 +1,7 @@
 // Small DOM helpers and shared visual components.
 
 import { parseJyutping, toneGlyphPoints, TONE_NAMES } from './tones.js';
+import { spell, spellPhrase } from './spelling.js';
 
 /** h('div.card#id', { onclick, ...attrs }, children...) */
 export function h(tag, attrs, ...children) {
@@ -42,13 +43,13 @@ export function svg(tag, attrs = {}, ...children) {
   return el;
 }
 
-/** Jyutping with a small pitch line above each syllable showing its tone. */
-export function jyutping(str, { large = false } = {}) {
+/** A phrase in Noah's spelling (Jyutping with textbook: true) with a pitch line above each syllable showing its tone. */
+export function jyutping(str, { large = false, textbook = false } = {}) {
   const syls = parseJyutping(str);
   if (!syls.length) return h('span.jp', str || '');
   return h(
     `span.jp${large ? '.jp-large' : ''}`,
-    { 'aria-label': str },
+    { 'aria-label': textbook ? str : spellPhrase(str) },
     syls.map((s) => {
       const pts = s.tone ? toneGlyphPoints(s.tone) : null;
       return h(
@@ -57,7 +58,7 @@ export function jyutping(str, { large = false } = {}) {
         pts
           ? svg('svg', { class: `tone-glyph t${s.tone}`, viewBox: '0 0 18 12', 'aria-hidden': 'true' }, svg('polyline', { points: pts.map((p) => p.join(',')).join(' ') }))
           : h('span.tone-glyph-empty'),
-        h('span.syl-text', s.text)
+        h('span.syl-text', textbook || !s.tone ? s.text : spell(s.base))
       );
     })
   );

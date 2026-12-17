@@ -606,7 +606,7 @@ try {
     await page.reload();
     await page.waitForSelector('.tierbar');
     const chipText = await page.locator('.chip').nth(1).innerText();
-    check('a learnt label switches to Jyutping', chipText.includes('teng1'), chipText);
+    check('a learnt label switches to his spelling (no tone numbers)', chipText.includes('teng') && !chipText.includes('teng1'), chipText);
     await page.waitForTimeout(3000); // let any sync finish, so it can't overwrite the change
     await page.evaluate(({ uid }) => {
       const key = `cz:v1:${uid}:progress`;

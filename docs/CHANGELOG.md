@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 (17 December 2026)
+
+Noah's request: the textbook spelling (Jyutping) slowed him down.
+
+- **Noah's own spelling replaces Jyutping on his side, everywhere:** phrase cards, Daily 15, topics, Vocab tiles and word breakdowns, his word list, Cantonese interface labels, and the per-syllable tone notes. No tone numbers: the pitch line above each syllable shows the tone. There is no switch back, at his request.
+- **The spelling is his, syllable by syllable** (`src/spelling.js`, 334 syllables): 190 chosen by him in a spelling tool on 17 Dec, the rest from his notebook or from the patterns in his choices (c → ts, z → z, n → l, starting ng dropped, aai → ie...). Syllables added later are spelt by the same patterns. Change any spelling by editing the list; nothing per user is stored, so no progress moves.
+- **Typing exercises** take his spelling, with any spacing and no tones. Typed Jyutping still counts. The diff shows which syllable was wrong, in his spelling. Tones are judged when speaking, not typing.
+- **Valerie's side is unchanged:** she still sees and corrects Jyutping, which stays the stored form for tone checks and her corrections.
+- Tests: 81 unit tests (6 new), 74 browser checks.
+
 ## 0.5.0 (17 December 2026)## 0.6.0 (17 December 2026)
 
 Noah's requests of 17 Dec: recording, and Valerie's side.

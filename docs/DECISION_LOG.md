@@ -2,6 +2,11 @@
 
 Newest first. "Noah" = owner decision. "Claude" = routine decision made during development, open to change.
 
+## 17 December 2026 (0.7.0)
+
+- **Noah:** replace textbook Jyutping with his own spelling, chosen sound by sound; he never wants to see the textbook spelling. Same Jyutping letter can sound different to him before different vowels, so spellings are per syllable, not per letter.
+- **Claude:** Jyutping stays stored and is what Valerie sees and corrects; tone numbers dropped from his view (the pitch line shows tone); typing accepts his spelling without tones, so typing no longer tests tones (speaking does). Syllables he hasn't seen use rules drawn from his choices. Open to change.
+
 ## 17 December 2026 (0.6.0)
 
 - **Noah:** recording should stop by itself when he stops speaking. Her side should show what he'll try to say today, list what he learnt today so she can use it, and let her say whether he used it correctly, feeding back to his side. She shouldn't be asked to check things she already checked.

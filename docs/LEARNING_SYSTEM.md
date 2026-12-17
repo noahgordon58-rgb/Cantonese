@@ -8,10 +8,10 @@ Five skills, each tracked separately per item: **listening, speaking, reading, t
 
 | Skill | Opens for an item when | Exercise | Marked by |
 |---|---|---|---|
-| Listening | she has recorded it | Hear her (normal, slower, slowest; pitch kept). Format hardens with the item's listening stage: 0–1 pick the meaning from four; 2–3 mostly arrange her words as Cantonese tiles (30% still choice); 4+ mostly type it in Jyutping (30% tiles, 10% choice). New items and finishers use choice | App |
+| Listening | she has recorded it | Hear her (normal, slower, slowest; pitch kept). Format hardens with the item's listening stage: 0–1 pick the meaning from four; 2–3 mostly arrange her words as Cantonese tiles (30% still choice); 4+ mostly type it in his spelling (30% tiles, 10% choice). New items and finishers use choice | App |
 | Speaking | always | See the English, say it, see your pitch line against hers or the textbook tones, then confirm the sounds | Tones: app. Sounds: self |
 | Reading | you have said it once | See the characters, say it, reveal | Self |
-| Typing | you have said it once | Type the Jyutping from the English | App |
+| Typing | you have said it once | Type it in his spelling from the English (tones not tested here) | App |
 | Writing | you have read it once | Write from memory on a grid, reveal | Self |
 
 Reading and writing are secondary to speaking and listening, as decided.
@@ -105,7 +105,7 @@ One phrase a day to say to Valerie for real (`src/pod.js`). Picked once a day, t
 
 ## Gradually-Cantonese interface
 
-Each interface label is a syllabus item (topic `ui`, plus `t08-007` 屋企人 for the family topic). Label shows English → Jyutping once best stage ≥ 2 in speaking or listening → characters once best stage ≥ 2 in reading. Sign out needs stage 4 in speaking, then in reading. Press and hold for English. One interface word is introduced per session (when at least two new items are due in); words for topic names wait until that topic is open. The words are drafts until Valerie checks them.
+Each interface label is a syllabus item (topic `ui`, plus `t08-007` 屋企人 for the family topic). Label shows English → his spelling once best stage ≥ 2 in speaking or listening → characters once best stage ≥ 2 in reading. Sign out needs stage 4 in speaking, then in reading. Press and hold for English. One interface word is introduced per session (when at least two new items are due in); words for topic names wait until that topic is open. The words are drafts until Valerie checks them.
 
 ## Topics
 

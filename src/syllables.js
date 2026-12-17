@@ -15,6 +15,7 @@
 
 import { median, mean, dtwPath, toSemitones } from './pitch.js';
 import { parseJyutping, isChecked, TONE_SHAPES, TONE_NAMES, chaoToSemitones } from './tones.js';
+import { spell } from './spelling.js';
 
 const MIN_FRAMES = 3;
 const SNAP_FRAMES = 8;
@@ -149,9 +150,9 @@ export function judgeSyllables(frames, jyutping, { centreHz, absolute = false } 
   return measured.map((m, k) => {
     const { s, t0, t1 } = m;
     if (!m.hz) return unknown(s, { t0, t1 });
-    if (isParticle(m, k)) return { text: s.text, tone: s.tone, ok: null, issue: 'particle', note: `${s.text}: a sentence particle. Its pitch shifts with mood, so it isn't marked.`, t0, t1 };
+    if (isParticle(m, k)) return { text: s.text, tone: s.tone, ok: null, issue: 'particle', note: `${spell(s.base)}: a sentence particle. Its pitch shifts with mood, so it isn't marked.`, t0, t1 };
     const issue = shapeIssue(s.tone, m.delta, R) || heightIssue(m, relAtt, relExp, absolute, R);
-    return { text: s.text, tone: s.tone, ok: !issue, issue, note: issue ? noteFor(s, issue, m.delta) : `${s.text}: ✓ ${TONE_NAMES[s.tone]}.`, t0, t1, delta: m.delta, level: m.level };
+    return { text: s.text, tone: s.tone, ok: !issue, issue, note: issue ? noteFor(s, issue, m.delta) : `${spell(s.base)}: ✓ ${TONE_NAMES[s.tone]}.`, t0, t1, delta: m.delta, level: m.level };
   });
 }
 
@@ -184,7 +185,7 @@ function heightIssue(m, relAtt, relExp, absolute, R) {
 const LEVEL_WORD = { 1: 'high', 3: 'in the middle', 6: 'low' };
 
 function noteFor(s, issue, delta) {
-  const t = s.text;
+  const t = spell(s.base);
   switch (issue) {
     case 'rose':
       return s.tone === 4 ? `${t}: you went up; it should start low and fall.` : `${t}: you went up; it should stay ${LEVEL_WORD[s.tone]} and flat.`;
@@ -204,6 +205,6 @@ function noteFor(s, issue, delta) {
 }
 
 function unknown(s, times) {
-  return { text: s.text, tone: s.tone, ok: null, issue: 'unclear', note: `${s.text}: couldn't hear this one clearly.`, t0: times ? times.t0 : null, t1: times ? times.t1 : null };
+  return { text: s.text, tone: s.tone, ok: null, issue: 'unclear', note: `${spell(s.base)}: couldn't hear this one clearly.`, t0: times ? times.t0 : null, t1: times ? times.t1 : null };
 }
 

@@ -74,7 +74,7 @@ export function canNowLines(model, before, after, topicIds) {
     items.length === 1 ? quote(items[0]) : `${items.slice(0, -1).map(quote).join(', ')} and ${quote(items[items.length - 1])}`;
   if (firsts.speaking.length) lines.push(`You can now say ${list(firsts.speaking.slice(0, 3))}.`);
   if (firsts.listening.length) lines.push(`You can now catch ${list(firsts.listening.slice(0, 3))} when she says it.`);
-  if (firsts.typing.length) lines.push(`You can now type ${list(firsts.typing.slice(0, 2))} in Jyutping.`);
+  if (firsts.typing.length) lines.push(`You can now type ${list(firsts.typing.slice(0, 2))} from memory.`);
   if (firsts.reading.length) lines.push(`You can now read ${list(firsts.reading.slice(0, 2))}.`);
   if (firsts.writing.length) lines.push(`You can now write ${list(firsts.writing.slice(0, 2))} from memory.`);
   if (!lines.length) {

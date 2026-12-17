@@ -13,13 +13,14 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Sign in with email and password; only two allowed accounts | Built, browser-tested with a stand-in server | Allow list and rules in `supabase/schema.sql` are untested against real Supabase |
 | Her side: recording list for topic 1 (39 phrases, 3 dialogues, six-tone set) plus the learner's own words | Built, browser-tested | Next topic appears once a topic is fully recorded and approved |
 | Her side: natural and clear takes, playback, re-record | Built, browser-tested with a fake microphone | Not tried on iPhone yet |
+| His own spelling instead of Jyutping on his side, syllable by syllable, no tone numbers (pitch lines show tone) (0.7.0) | Built, unit- and browser-tested | Valerie still sees Jyutping |
 | Her side: approve wording, or correct characters / Jyutping / English, plus a note | Built, browser-tested | Her version overrides the draft everywhere |
 | Her pitch line saved with each recording | Built, browser-tested | Measured on her phone from the raw microphone signal |
 | Intro card for each new phrase, with your sound-alike | Built, browser-tested | |
 | Listening: hear her, choose the meaning; slower and slowest playback (pitch kept) | Built, browser-tested | Opens once she has recorded |
-| Listening formats that harden: choose the English → arrange Cantonese word tiles → type it in Jyutping (0.3.0) | Built, unit- and browser-tested | Tiles need one character per syllable; otherwise choice or typing |
+| Listening formats that harden: choose the English → arrange Cantonese word tiles → type it in his own spelling (0.3.0; spelling 0.7.0) | Built, unit- and browser-tested | Tiles need one character per syllable; otherwise choice or typing |
 | Speaking: say it from the English, see your pitch line against hers (or textbook tone shapes), then confirm the sounds yourself | Built, browser-tested with synthetic voices | Thresholds not tuned on real voices. "Sounds right" is self-marked |
-| Typing: English → Jyutping, checked automatically; right letters but wrong tones counts as "close" | Built, unit-tested | |
+| Typing: English → his own spelling, checked automatically (typed Jyutping also accepted) | Built, unit-tested | |
 | Typing shows exactly which syllable or tone number was wrong (0.3.0) | Built, unit- and browser-tested | |
 | Per-syllable tone feedback: ✓/✗ per syllable with a plain note; tap to hear that part (yours and hers) and retry it alone (0.3.0) | Built, tested on synthetic voices only | Syllable boundaries are estimates; particles not marked; untested on real voices |
 | Reading: see characters, say it, reveal, self-mark | Built | Opens per phrase once you can say it |
@@ -33,7 +34,7 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Her side: "Noah will try to say this today" and "New for Noah today" (0.6.0) | Built, browser-tested with a stand-in server | Needs schema.sql re-run |
 | Her side: Right / Nearly / Not right on phrases she hears him use, with a note; counts in his practice; "Valerie heard you" on his Today (0.6.0) | Built, browser-tested | Needs schema.sql re-run |
 | Phrase of the day for Valerie on both sides (0.3.0) | Built, browser-tested with a stand-in server | Needs `schema.sql` re-run for her side to see it |
-| Gradually-Cantonese labels: English → Jyutping → characters as each word is learnt; press and hold for English (0.3.0) | Built, unit- and browser-tested | 33 interface words await Valerie's check |
+| Gradually-Cantonese labels: English → his spelling → characters as each word is learnt; press and hold for English (0.3.0) | Built, unit- and browser-tested | 33 interface words await Valerie's check |
 | Tier bar per skill (Copper to Platinum), never drops; tier-up at about 90% (0.3.0) | Built, unit-tested | Counts syllabus phrases only; passed tiers locked in |
 | End-of-session "You can now…" lines, no counters | Built, browser-tested | |
 | Own words: add one, or import a list (paste or CSV), match to syllabus phrases | Built, browser-tested | Known words start as reviews spread over the coming days |
