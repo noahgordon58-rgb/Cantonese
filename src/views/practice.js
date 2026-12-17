@@ -4,7 +4,7 @@ import { h, button, icon, tierBar as tierBarView, add } from '../ui.js';
 import * as ex from './exercises.js';
 import * as audio from '../audio.js';
 import * as sfx from '../sfx.js';
-import { state, stateMap, bestMap, recordAnswer, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
+import { state, stateMap, bestMap, recordAnswer, recordCardAnswer, recordKnown, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
 import { buildSession, pickFinisher, FOCUSES } from '../session.js';
 import { canNowLines, TIER_ORDER } from '../progress.js';
 import { SKILL_LABELS } from '../srs.js';
@@ -120,18 +120,28 @@ export function renderPractice(root, params) {
     stage.focus({ preventScroll: true });
     const done = (result, detail) => {
       if (result) {
-        recordAnswer(item.id, step.skill, result, detail);
+        if (step.card) recordCardAnswer(item.id, step.skill, result, detail);
+        else recordAnswer(item.id, step.skill, result, detail);
         answered++;
         // A miss comes back once, a few steps later.
         const k = `${item.id}|${step.skill}`;
         if (result === 'again' && !requeued.has(k)) {
           requeued.add(k);
-          steps.splice(Math.min(steps.length, index + 4), 0, { kind: 'exercise', itemId: item.id, skill: step.skill, extra: true });
+          steps.splice(Math.min(steps.length, index + 4), 0, { kind: 'exercise', itemId: item.id, skill: step.skill, card: !!step.card, extra: true });
         }
       }
       next();
     };
     if (step.kind === 'intro') return ex.intro(card, item, done);
+    if (step.kind === 'known') {
+      return ex.knownCheck(card, item, (yes) => {
+        recordKnown(item.id, yes);
+        answered++;
+        // Not known any more: show it again now, then practise saying it a few steps later.
+        if (!yes) steps.splice(index, 0, { kind: 'intro', itemId: item.id }, { kind: 'exercise', itemId: item.id, skill: 'speaking', card: true, extra: true });
+        next();
+      });
+    }
     if (step.finisher) add(card, h('p.eyebrow.finisher', 'One to finish on'));
     switch (step.skill) {
       case 'listening': {

@@ -1,6 +1,15 @@
 # Known issues and limitations
 
-*Last updated: 16 December 2026 (0.3.0)*
+*Last updated: 17 December 2026 (0.5.0)*
+
+## From the 17 Dec audit (open)
+
+- **Progress is kept in localStorage**, rewritten on every answer. Its limit (about 5 MB) will be reached at around Silver size. Move to IndexedDB before Silver content lands (Noah: later). A failed save now shows a warning.
+- **Valerie can't record everything** (about 12,000 clips at Platinum; about 5 minutes a day planned). A clearly marked computer voice for unrecorded phrases is being priced and tested.
+- **Pacing:** even with one card per phrase, Daily 15 brings in about 3 to 6 new phrases a day (simulated). Written content (about 370 open phrases) runs out after about three months at that pace.
+- **Her fix that changes a sentence** doesn't change its recording; she should re-record it.
+- **Her characters without Jyutping:** Jyutping is guessed from the syllabus's readings; a character the syllabus doesn't have leaves the old Jyutping in place.
+
 
 ## Not yet verified
 

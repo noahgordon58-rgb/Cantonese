@@ -7,6 +7,13 @@
 // the progress bars are built from it, so progress shown to the learner never drops.
 
 export const SKILLS = ['listening', 'speaking', 'reading', 'typing', 'writing'];
+// Daily reviews (0.5.0, Noah 17 Dec): one card per phrase that alternates between hearing it and
+// saying it. The card's schedule lives in the phrase's speaking state. Reading, typing and writing
+// are optional practice on their own schedules and never add to Daily 15.
+export const CORE_SKILLS = ['listening', 'speaking'];
+export const EXTRA_SKILLS = ['reading', 'typing', 'writing'];
+// Stage a known word jumps to the first time "Still know it?" is answered yes (next check in 16 days).
+export const KNOWN_JUMP = 4;
 
 export const SKILL_LABELS = {
   listening: 'Listening',
@@ -59,9 +66,14 @@ export function applyResult(prev, prevBest, result, now) {
       s.due = now + INTERVAL_DAYS[s.stage] * DAY;
     }
   } else if (result === 'close') {
-    // Keep it in regular review until the tone is right: back tomorrow, no stage change.
-    s.due = Math.min(s.due, now + DAY);
-    if (isDue) s.due = now + DAY;
+    // Right sounds, tone not there yet (0.5.0, Noah 17 Dec): still moves up, but more slowly:
+    // back after half the usual gap (at least a day), and it stays in Struggling until the tone is right.
+    if (isDue) {
+      s.stage = Math.min(MAX_STAGE, s.stage + 1);
+      s.due = now + Math.max(1, INTERVAL_DAYS[s.stage] / 2) * DAY;
+    } else {
+      s.due = Math.min(s.due, now + DAY);
+    }
   } else {
     s.lapses += 1;
     s.stage = Math.max(0, s.stage - 2);
@@ -69,6 +81,28 @@ export function applyResult(prev, prevBest, result, now) {
   }
   best = Math.max(best, s.stage);
   return { state: s, best };
+}
+
+/**
+ * "Still know it?" for a word the learner already knew (notebook words). Yes passes instantly:
+ * the first yes jumps to KNOWN_JUMP, later ones move up a stage. Early yeses (not due) change nothing.
+ * Returns { state, best }.
+ */
+export function applyKnown(prev, prevBest, now) {
+  const s = prev ? { ...prev } : newState(now);
+  const isDue = !prev || s.due <= now || s.stage === 0;
+  s.reps += 1;
+  s.last = now;
+  s.introduced = true;
+  s.known = true;
+  s.lastResult = 'good';
+  s.closeRun = 0;
+  delete s.flagged;
+  if (isDue) {
+    s.stage = Math.min(MAX_STAGE, Math.max(s.stage + 1, KNOWN_JUMP));
+    s.due = now + INTERVAL_DAYS[s.stage] * DAY;
+  }
+  return { state: s, best: Math.max(prevBest || 0, s.stage) };
 }
 
 /** Item contribution to the progress bar, 0..1, from best stage. */

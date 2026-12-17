@@ -75,6 +75,7 @@ p { margin: 0 0 0.75em; }
 .page-head { margin: 12px 4px 16px; }
 .back { display: inline-block; margin-bottom: 8px; text-decoration: none; font-weight: 600; color: var(--jade); }
 .banner { background: var(--warn-soft); color: var(--ink); padding: 8px 16px; padding-top: calc(8px + env(safe-area-inset-top)); font-size: 0.9rem; text-align: center; }
+.banner-error { background: var(--bad); color: #fff; }
 .tabbar {
   position: fixed; inset: auto 0 0 0;
   display: flex; justify-content: center; gap: 4px;
@@ -337,8 +338,8 @@ textarea.input { min-height: 0; resize: vertical; }
 
 /* ---- Toast ---- */
 .toast {
-  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom));
-  transform: translate(-50%, 20px); opacity: 0;
+  position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top));
+  transform: translate(-50%, -20px); opacity: 0; pointer-events: none;
   background: linear-gradient(180deg, #2c7a4f, var(--jade-deep)); color: #fff8ec; padding: 12px 20px; border-radius: 999px;
   border: 1px solid #123d25; box-shadow: 0 0 0 2px rgb(201 163 91 / 55%), 0 6px 16px rgb(21 74 45 / 28%);
   font-weight: 600; font-size: 0.95rem; max-width: calc(100% - 32px); z-index: 50;

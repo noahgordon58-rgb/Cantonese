@@ -332,6 +332,8 @@ try {
     let toneVerdicts = [];
     const sylChips = [];
     let sylPanelOk = false;
+    let knownNo = false;
+    let knownYes = 0;
     while (steps < 40) {
       if (await page.locator('.summary').count()) { summary = true; break; }
       await page.waitForSelector('.exercise', { timeout: 10000 });
@@ -339,7 +341,17 @@ try {
       seen.add(eyebrow);
       if (steps < 12) await shot(page, `3${String(steps).padStart(1, '0')}-${eyebrow.toLowerCase().replace(/\W+/g, '-')}`);
       if (eyebrow === 'Say it' && page.errors.length) console.log('   page errors:', page.errors.join(' | '));
-      if (/New phrase|One of your words/.test(eyebrow)) {
+      if (await page.locator('.exercise >> text=Still know it?').count()) {
+        // Notebook words: a quick check. Say no once (it goes into practice), yes otherwise.
+        if (!knownNo) {
+          knownNo = true;
+          await page.click('text=Show me');
+          await page.click('text=No, practise it');
+        } else {
+          knownYes++;
+          await page.click('.exercise >> button:has-text("Yes")');
+        }
+      } else if (/New phrase|One of your words/.test(eyebrow)) {
         await page.fill('.exercise input', 'test sound-alike');
         await page.click('text=Got it');
       } else if (eyebrow === 'Listen') {
@@ -382,6 +394,8 @@ try {
     await shot(page, '50-summary');
     console.log('   exercise types seen:', [...seen].join(', '));
     console.log('   tone verdicts:', toneVerdicts.slice(0, 4).join(' / '));
+    check('notebook words come up as "Still know it?" checks', knownNo && knownYes > 0, `${knownYes} yes`);
+    check('reading, typing and writing are not in Daily 15', !seen.has('Read it') && !seen.has('Type it') && !seen.has('Write it'), [...seen].join(', '));
     check('session included intros, listening and speaking', seen.has('New phrase') && seen.has('Listen') && seen.has('Say it'));
     check('tone feedback produced a verdict (not "couldn\'t hear")', toneVerdicts.some((v) => !/couldn't hear/.test(v)));
     check('speaking result shows a chip per syllable', sylChips.some((n) => n > 0), sylChips.join(','));
@@ -398,12 +412,20 @@ try {
     // Bars after the session; then a reload keeps everything.
     await page.click('button:has-text("Done")');
     await page.waitForSelector('.tierbar');
-    const pctBefore = await page.locator('.tierbar .bar').first().getAttribute('aria-valuenow');
+    // Measure what was actually learnt (sum of best stages), not a rounded bar that can read 0 both times.
+    const learnt = () => page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.endsWith(':progress'));
+      const p = k ? JSON.parse(localStorage.getItem(k)) : {};
+      return Object.values(p).reduce((sum, e) => sum + (e.best || 0), 0);
+    });
+    const pctBefore = await page.locator('.tierbar .bar').nth(1).getAttribute('aria-valuenow');
+    const learntBefore = await learnt();
     await shot(page, '51-today-after');
     await page.reload();
     await page.waitForSelector('.tierbar');
-    const pctAfter = await page.locator('.tierbar .bar').first().getAttribute('aria-valuenow');
-    check('progress survives a reload', pctBefore === pctAfter, `${pctBefore} → ${pctAfter}`);
+    const pctAfter = await page.locator('.tierbar .bar').nth(1).getAttribute('aria-valuenow');
+    const learntAfter = await learnt();
+    check('progress survives a reload', learntBefore > 0 && learntAfter === learntBefore && pctAfter === pctBefore, `learnt ${learntBefore} → ${learntAfter}, speaking bar ${pctBefore} → ${pctAfter}`);
 
     // Wipe the phone's local data: the server copy restores it.
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('cz:v1:') ).forEach((k) => localStorage.removeItem(k)));
@@ -425,7 +447,10 @@ try {
       await page.click('text=Got it');
       await page.waitForTimeout(300);
     }
-    if (await page.locator('.exercise .eyebrow', { hasText: 'Say it' }).count()) {
+    if (await page.locator('.exercise >> text=Still know it?').count()) {
+      await page.click('.exercise >> button:has-text("Yes")');
+      offlineAnswered = true;
+    } else if (await page.locator('.exercise .eyebrow', { hasText: 'Say it' }).count()) {
       await page.click('text=Show me first');
       await record(page, 1900);
       await page.waitForSelector('text=Were the sounds right?', { timeout: 15000 }).catch(() => {});
@@ -578,8 +603,10 @@ try {
     const syl = JSON.parse(await readFile(join(ROOT, 'content/syllabus.json'), 'utf8'));
     const byEnglish = new Map();
     for (const it of syl.items) {
-      if (it.tiles && it.tiles.length >= 2) byEnglish.set(it.english, { key: it.id, orders: it.orders });
-      (it.examples || []).forEach((e, n) => byEnglish.set(e.english, { key: `${it.id}#${n}`, orders: e.orders }));
+      // Several sentences can share an English prompt: keep them all and pick by the tiles shown.
+      const put = (en, v) => byEnglish.set(en, [...(byEnglish.get(en) || []), v]);
+      if (it.tiles && it.tiles.length >= 2) put(it.english, { key: it.id, orders: it.orders });
+      (it.examples || []).forEach((e, n) => put(e.english, { key: `${it.id}#${n}`, orders: e.orders }));
     }
     check('Vocab has its own tab', (await page.locator('.tab[href="#/vocab"]').count()) === 1);
     await page.goto('http://localhost:5173/#/vocab');
@@ -599,7 +626,9 @@ try {
       if (await page.locator('.tile-bank').count()) {
         kinds.add(eyebrow.startsWith('Pattern') ? 'pattern' : 'build');
         const english = (await page.textContent('.exercise .prompt')).trim();
-        const target = byEnglish.get(english);
+        const bankWords = await page.locator('.tile-bank .tile-hanzi').allTextContents();
+        const fits = (o) => o.every((w) => bankWords.includes(w));
+        const target = (byEnglish.get(english) || []).find((t) => t.orders.length && fits(t.orders[0]));
         let words;
         if (!target) words = null;
         else if (!builtNew) {
@@ -672,6 +701,29 @@ try {
     await page.locator('.order-row', { hasText: 'built this order' }).first().getByRole('button', { name: 'Natural', exact: true }).click();
     await page.waitForTimeout(2500);
     check('her "natural" approves his order on the server', db.word_orders.some((r) => r.source === 'learner' && r.status === 'approved'));
+
+    // 0.5.0: "Not natural" lets her type how she'd say it, with a note.
+    const row = page.locator('.order-row', { hasText: 'Suggested by the course' }).first();
+    if (await row.count()) {
+      await row.getByRole('button', { name: 'Not natural', exact: true }).click();
+      await page.fill('.order-row form input[name="note"]', 'We say it the usual way');
+      await page.click('.order-row form button:has-text("Save")');
+      await page.waitForTimeout(2500);
+      await shot(page, '95-native-order-fix');
+      check('her fix for an order is saved: rejected with her version and note, her version approved',
+        db.word_orders.some((r) => r.status === 'rejected' && r.fix_text && r.note === 'We say it the usual way') &&
+        db.word_orders.some((r) => r.source === 'native' && r.status === 'approved'),
+        JSON.stringify(db.word_orders.filter((r) => r.status === 'rejected').slice(0, 1)));
+    } else check('her fix for an order is saved', false, 'no course-suggested order to check');
+
+    // 0.5.0: she can check and fix word meanings.
+    check('her side lists word meanings to check', (await page.locator('.meanings-card .order-row').count()) > 0);
+    await page.locator('.meanings-card .order-row').first().getByRole('button', { name: 'Fix', exact: true }).click();
+    await page.fill('.meanings-card form input[aria-label="Better meaning"]', 'her better meaning');
+    await page.click('.meanings-card form button:has-text("Save")');
+    await page.waitForTimeout(1500);
+    check('her word-meaning fix is saved', db.item_native.some((r) => r.item_id.startsWith('g:') && r.english_override === 'her better meaning'));
+    check('no errors on her side after fixes', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e)).length === 0, page.errors.join(' | '));
     await ctx.close();
   }
 

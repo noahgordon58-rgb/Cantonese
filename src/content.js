@@ -88,6 +88,31 @@ export function buildModel(syllabus, nativeRows = [], ownRows = []) {
   for (const it of syllabus.items) items.push(mergeSyllabusItem(it, nativeById.get(it.id)));
   for (const row of ownRows) items.push(mergeOwnItem(row, nativeById.get(row.id)));
   const lexicon = lexiconOf(syllabus);
+  const readings = charReadings(syllabus);
+  // Her version of the characters without Jyutping: read it from the syllabus's own readings,
+  // so the Jyutping shown always matches her characters (0.5.0).
+  for (const it of items) {
+    const n = nativeById.get(it.id);
+    if (!n || !n.hanzi_override || n.jyutping_override) continue;
+    const guess = guessJyutping(n.hanzi_override, readings);
+    if (guess) {
+      it.jyutping = guess;
+      it.jyutpingCasual = null;
+    }
+    if (!it.own) it.tiles = null; // re-tile her version below
+  }
+  // Pattern examples she has corrected (row id '<item id>#<example number>').
+  for (const it of items) {
+    if (!it.examples || !it.examples.length) continue;
+    it.examples = it.examples.map((e, k) => {
+      const n = nativeById.get(`${it.id}#${k}`);
+      if (!n || !(n.hanzi_override || n.jyutping_override || n.english_override)) return e;
+      const hanzi = n.hanzi_override || e.hanzi;
+      const jp = n.jyutping_override || (n.hanzi_override ? guessJyutping(hanzi, readings) : e.jyutping) || e.jyutping;
+      const tiles = n.hanzi_override || n.jyutping_override ? tileSentence(hanzi, jp, lexicon) : e.tiles;
+      return { ...e, hanzi, jyutping: jp, english: n.english_override || e.english, tiles, orders: tiles.length ? [tiles.map((t) => t.h)] : [], nativeNote: n.note || null };
+    }).filter((e) => e.tiles && e.tiles.length >= 2);
+  }
   for (const it of items) {
     if (it.own || it.tiles) continue;
     // Corrected by her: split her version into tiles; her version is the one right order.
@@ -113,7 +138,57 @@ export function buildModel(syllabus, nativeRows = [], ownRows = []) {
     if (t.kind !== INTERFACE_KIND) continue;
     for (const id of t.itemIds) if (byId.has(id)) byId.get(id).iface = true;
   }
-  return { items, byId, topics, tiers: syllabus.tiers, nativeById, glossary: syllabus.glossary || {}, lexicon };
+  // Word meanings: her fix wins (row id 'g:<word>').
+  const glossary = { ...(syllabus.glossary || {}) };
+  const glossaryNotes = {};
+  for (const r of nativeRows) {
+    if (!r.item_id || !r.item_id.startsWith('g:')) continue;
+    const w = r.item_id.slice(2);
+    if (r.english_override) glossary[w] = r.english_override;
+    if (r.note) glossaryNotes[w] = r.note;
+  }
+  return { items, byId, topics, tiers: syllabus.tiers, nativeById, glossary, glossaryNotes, lexicon };
+}
+
+/** Each character's usual reading in the syllabus: char -> Jyutping syllable. */
+export function charReadings(syllabus) {
+  const counts = new Map();
+  for (const it of syllabus.items || []) {
+    const chars = [...(it.hanzi || '')].filter((c) => HAN_RE.test(c));
+    const syls = (it.jyutping || '').toLowerCase().match(/[a-z]+[1-6]/g) || [];
+    if (!chars.length || chars.length !== syls.length) continue;
+    chars.forEach((c, n) => {
+      const m = counts.get(c) || new Map();
+      m.set(syls[n], (m.get(syls[n]) || 0) + 1);
+      counts.set(c, m);
+    });
+  }
+  // Whole words too (from the sentence tiles), so a word like 聽日 keeps its own reading.
+  for (const it of syllabus.items || []) {
+    for (const t of it.tiles || []) {
+      if ([...t.h].length < 2 || !t.j) continue;
+      const m = counts.get(t.h) || new Map();
+      m.set(t.j, (m.get(t.j) || 0) + 1);
+      counts.set(t.h, m);
+    }
+  }
+  const out = new Map();
+  for (const [c, m] of counts) out.set(c, [...m].sort((a, b) => b[1] - a[1])[0][0]);
+  return out;
+}
+
+/** Jyutping for a sentence from character readings, or null if any character is unknown. */
+export function guessJyutping(hanzi, readings) {
+  const chars = [...(hanzi || '')].filter((c) => HAN_RE.test(c));
+  if (!chars.length) return null;
+  const out = [];
+  for (let i = 0; i < chars.length; ) {
+    const n = [4, 3, 2, 1].find((k) => i + k <= chars.length && readings.has(chars.slice(i, i + k).join('')));
+    if (!n) return null;
+    out.push(readings.get(chars.slice(i, i + n).join('')));
+    i += n;
+  }
+  return out.join(' ');
 }
 
 const HAN_RE = /\p{Script=Han}/u;

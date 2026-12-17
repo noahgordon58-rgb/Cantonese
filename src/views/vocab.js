@@ -174,6 +174,7 @@ function showWord(panel, t, index, exceptId) {
   fill(panel,
     h('p.word-head', h('span.hanzi', { lang: 'zh-HK' }, t.h), ' ', h('span.jp', t.j)),
     h('p', gloss || (isParticle(t.h) ? 'A sentence particle: it adds tone and feeling rather than meaning.' : 'No short meaning written for this word yet.')),
+    state.model.glossaryNotes && state.model.glossaryNotes[t.h] ? h('p.note.note-her', h('strong', 'Her note: '), state.model.glossaryNotes[t.h]) : null,
     pick.length ? h('div.same-word',
       h('p.meta', 'Same word, other sentences:'),
       h('ul', pick.map((o) => h('li', h('span', { lang: 'zh-HK' }, o.hanzi), ' ', h('span.meta', o.english))))
@@ -237,8 +238,13 @@ function buildSentence(el, item, target, done, { isNew = false, index }) {
       wrong: picks.some((p) => p.decoy) ? 'Not quite: the words marked with a line don\'t belong in this sentence.' : 'Not quite.',
     }[res.verdict];
     const others = res.verdict === 'right' ? res.alsoRight : [];
+    // Her fix for an order she said isn't natural: how she would say it, and why.
+    const decision = res.verdict === 'rejected' ? state.orders.get(`${target.key}|${words.join(' ')}`) : null;
     add(out,
       h('p.verdict', verdictText),
+      decision && (decision.fix_text || decision.note)
+        ? h('p.note.note-her', h('strong', `${her}'s fix: `), decision.fix_text ? h('span', { lang: 'zh-HK' }, decision.fix_text) : null, decision.note ? ` ${decision.note}` : null)
+        : null,
       res.verdict === 'wrong' && unused.length ? h('p.meta', `Missing: ${unused.map((t) => t.h).join(' ')}`) : null,
       res.verdict === 'right' ? null : h('div', h('p.meta', res.verdict === 'wrong' || res.verdict === 'rejected' ? 'A right way to say it:' : 'The listed way:'), h('div.tile-line.tile-answer', res.nearest.map((w) => tileButton({ h: w, j: jpOf([w], target.tiles) }, null)))),
       others.length ? h('div.also-right', h('p.meta', 'Also right:'), others.map((o) => h('p', { lang: 'zh-HK' }, o.join(''), ' ', h('span.meta', jpOf(o, target.tiles))))) : null,

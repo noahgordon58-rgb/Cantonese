@@ -1,7 +1,7 @@
 // Her side: record requested phrases, approve or correct the wording.
 
 import { h, button, jyutping, toast, fill, add } from '../ui.js';
-import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase, decideOrder } from '../store.js';
+import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase, decideOrder, fixOrder } from '../store.js';
 import { ordersToCheck } from '../vocab.js';
 import { recordingQueue, INTERFACE_KIND } from '../content.js';
 import { listenControls } from './exercises.js';
@@ -96,17 +96,102 @@ function wordOrdersCard() {
       h('p.meta', source === 'learner' ? `${name} built this order.` : 'Suggested by the course.'),
       h('div.actions.actions-start',
         button('Natural', () => decide('approved'), { kind: 'secondary' }),
-        button('Not natural', () => decide('rejected'), { kind: 'secondary' })
+        button('Not natural', () => showFix(), { kind: 'secondary' })
       )
     );
     const decide = (status) => {
       decideOrder(target, order, status, source);
       li.replaceChildren(h('p.meta', status === 'approved' ? `Saved: natural. ${order.join('')}` : `Saved: not natural. ${order.join('')}`));
     };
+    // Not natural: she can say how she would put it (and why). Her version wins.
+    const showFix = () => {
+      const say = h('input.input', { name: 'fix', lang: 'zh-HK', value: target.orders[0].join(''), autocomplete: 'off', 'aria-label': 'How you would say it' });
+      const why = h('input.input', { name: 'note', placeholder: 'Optional: why, or when people say it', autocomplete: 'off', 'aria-label': 'Note' });
+      li.replaceChildren(
+        h('p.english', target.english),
+        h('p.order-new', { lang: 'zh-HK' }, order.join('')),
+        h('form', {
+          onsubmit: async (e) => {
+            e.preventDefault();
+            try {
+              const kind = await fixOrder(target, order, source, say.value, why.value);
+              li.replaceChildren(h('p.meta', kind === 'order'
+                ? `Saved: ${say.value.trim()} counts as right for ${name}.`
+                : kind === 'sentence'
+                  ? `Saved: the sentence is now ${say.value.trim()} everywhere.`
+                  : `Saved: not natural. ${order.join('')}`));
+            } catch (err) {
+              console.error(err);
+              toast("Couldn't save that. Check your connection and try again.", { kind: 'error' });
+            }
+          },
+        },
+        h('label.field', h('span.field-label', 'How would you say it?'), say),
+        h('label.field', h('span.field-label', 'Note'), why),
+        h('div.actions.actions-start', button('Save', null, { type: 'submit' }), button('Just mark it not natural', () => decide('rejected'), { kind: 'link' })))
+      );
+      say.focus();
+    };
     add(ul, li);
   }
   add(card, ul);
   return card;
+}
+
+/**
+ * Word meanings for her to check (the tap-a-word meanings in Vocab), for words in the phrases
+ * she has open. "Right" approves; "Fix" lets her write a better meaning and a note.
+ */
+function wordMeaningsCard() {
+  const open = new Set(openTopicIdsForNative());
+  const words = [];
+  const seen = new Set();
+  for (const it of state.model.items) {
+    if (it.retired || it.own || !open.has(it.topicId)) continue;
+    for (const t of it.tiles || []) {
+      if (seen.has(t.h) || !state.model.glossary[t.h]) continue;
+      seen.add(t.h);
+      const r = nativeRow(`g:${t.h}`);
+      if (!r || !(r.approved || r.english_override)) words.push(t);
+    }
+  }
+  if (!words.length) return null;
+  const ul = h('ul.order-list');
+  for (const t of words.slice(0, 15)) {
+    const id = `g:${t.h}`;
+    const li = h('li.order-row');
+    const save = async (patch) => {
+      try {
+        await saveNativeRow({ ...(nativeRow(id) || {}), item_id: id, ...patch });
+        li.replaceChildren(h('p.meta', `Saved: ${t.h} = ${state.model.glossary[t.h]}`));
+      } catch (err) {
+        console.error(err);
+        toast("Couldn't save that. Check your connection and try again.", { kind: 'error' });
+      }
+    };
+    const showFix = () => {
+      const meaning = h('input.input', { value: state.model.glossary[t.h], autocomplete: 'off', 'aria-label': 'Better meaning' });
+      const note = h('input.input', { placeholder: 'Optional note', autocomplete: 'off', 'aria-label': 'Note' });
+      li.replaceChildren(
+        h('p.order-new', { lang: 'zh-HK' }, t.h, ' ', h('span.meta', t.j)),
+        h('form', { onsubmit: (e) => { e.preventDefault(); save({ english_override: meaning.value.trim() || null, note: note.value.trim() || null, approved: true }); } },
+          h('label.field', h('span.field-label', 'Meaning'), meaning),
+          h('label.field', h('span.field-label', 'Note'), note),
+          h('div.actions.actions-start', button('Save', null, { type: 'submit' })))
+      );
+    };
+    add(li,
+      h('p.order-new', { lang: 'zh-HK' }, t.h, ' ', h('span.meta', t.j)),
+      h('p', state.model.glossary[t.h]),
+      h('div.actions.actions-start', button('Right', () => save({ approved: true }), { kind: 'secondary' }), button('Fix', () => showFix(), { kind: 'secondary' }))
+    );
+    add(ul, li);
+  }
+  return h('section.card.meanings-card',
+    h('h2.section-title', 'Word meanings to check'),
+    h('p.meta', `${learnerName()} taps a word in a sentence to see these. Is each meaning right? Fix any that aren't: your version wins.`),
+    ul
+  );
 }
 
 export function renderNativeHome(main) {
@@ -123,6 +208,7 @@ export function renderNativeHome(main) {
     h('header.page-head', h('p.eyebrow', `Hello${state.member ? `, ${state.member.display_name}` : ''}`), h('h1', 'Recordings')),
     phraseCard(),
     wordOrdersCard(),
+    wordMeaningsCard(),
     h('section.card.hero.hero-bamboo',
       h('p', `${learnerName()} learns from your voice. Say each phrase the way you naturally would at home, then confirm the wording or fix it. Your version always wins.`),
       first ? h('div.actions.actions-start', button(todo.length === q.length ? 'Start recording' : 'Carry on', () => navigate(`#/record/${encodeURIComponent(entryId(first))}`))) : h('p', 'Everything here is recorded and checked. Thank you.')

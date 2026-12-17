@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseJyutping, checkTyped, targetContour } from '../src/tones.js';
-import { applyResult, mastery, INTERVAL_DAYS } from '../src/srs.js';
+import { applyResult, applyKnown, KNOWN_JUMP, mastery, INTERVAL_DAYS } from '../src/srs.js';
 import { buildModel, availableSkills, unlockedTopicIds, recordingQueue } from '../src/content.js';
 import { buildSession, pickFinisher } from '../src/session.js';
 import { tierBar, canNowLines, holdHighWater } from '../src/progress.js';
@@ -52,12 +52,16 @@ test('SRS: good moves up a stage only when due; best never drops', () => {
   assert.equal(mastery(best), 3 / 5);
 });
 
-test('SRS: close keeps the item in review tomorrow without moving up', () => {
+test('SRS: close moves up, more slowly (half the usual gap), and stays struggling', () => {
   const now = 1_000_000_000_000;
   const { state, best } = applyResult({ stage: 2, due: now - 1, reps: 3, lapses: 0, last: 0, introduced: true }, 2, 'close', now);
-  assert.equal(state.stage, 2);
-  assert.equal(state.due, now + DAY);
-  assert.equal(best, 2);
+  assert.equal(state.stage, 3);
+  assert.equal(state.due, now + (INTERVAL_DAYS[3] / 2) * DAY);
+  assert.equal(best, 3);
+  // Not due: no stage change, back within a day.
+  const early = applyResult({ stage: 2, due: now + 5 * DAY, reps: 3, lapses: 0, last: 0, introduced: true }, 2, 'close', now);
+  assert.equal(early.state.stage, 2);
+  assert.equal(early.state.due, now + DAY);
 });
 
 test('model: her correction overrides the draft', () => {
@@ -108,28 +112,65 @@ test('first session works without any recordings: intros and speaking only', () 
   }
 });
 
-test('session: own words come in as reviews, skill filter respected', () => {
+test('session: own words come in as quick checks, extra skills are separate practice', () => {
   const model = buildModel(syllabus, [], [{ id: 'w-1', english: 'water', hanzi: '水', jyutping: 'seoi2' }]);
   const steps = buildSession(model, new Map(), new Map(), { now: Date.now(), topicIds: ['t01'], skills: ['speaking'], maxNew: 0 });
-  assert.ok(steps.some((s) => s.itemId === 'w-1' && s.skill === 'speaking'));
+  assert.ok(steps.some((s) => s.itemId === 'w-1' && s.kind === 'known'));
   const typingOnly = buildSession(model, new Map(), new Map(), { now: Date.now(), topicIds: ['t01'], skills: ['typing'], maxNew: 5 });
-  assert.ok(typingOnly.every((s) => s.kind === 'intro' || s.skill === 'typing'));
+  assert.equal(typingOnly.length, 0, 'typing practice never introduces new phrases');
 });
 
-test('session: due reviews included, extras flagged, finisher picks strongest', () => {
+test('session: one card per phrase, alternating hearing and saying; finisher picks strongest', () => {
   const model = buildModel(syllabus, [{ item_id: 't01-001', audio_natural: 'a.m4a', approved: true }]);
   const now = Date.now();
   const states = new Map([
-    ['t01-001|speaking', { stage: 3, due: now - DAY, reps: 4, lapses: 0, introduced: true }],
-    ['t01-002|speaking', { stage: 1, due: now + 5 * DAY, reps: 1, lapses: 1, introduced: true }],
+    ['t01-001|speaking', { stage: 3, due: now - DAY, reps: 4, lapses: 0, introduced: true, lastResult: 'good', lastFormat: 'speaking' }],
+    ['t01-001|reading', { stage: 1, due: now - DAY, reps: 1, lapses: 0, introduced: true }],
+    ['t01-002|speaking', { stage: 1, due: now + 5 * DAY, reps: 1, lapses: 1, introduced: true, lastResult: 'good' }],
   ]);
-  const best = new Map([['t01-001|speaking', 3], ['t01-002|speaking', 1]]);
+  const best = new Map([['t01-001|speaking', 3], ['t01-002|speaking', 1], ['t01-001|reading', 1]]);
   const steps = buildSession(model, states, best, { now, topicIds: ['t01'], maxNew: 0 });
-  assert.ok(steps.some((s) => s.itemId === 't01-001' && s.skill === 'speaking' && !s.extra));
-  assert.ok(steps.some((s) => s.itemId === 't01-001' && s.skill === 'listening'), 'listening unlocks with audio');
+  const main = steps.filter((s) => s.itemId === 't01-001' && !s.extra);
+  assert.equal(main.length, 1, 'one card, not one per skill');
+  assert.equal(main[0].skill, 'listening', 'takes turns: said last time, heard this time');
+  assert.ok(main[0].card);
+  assert.ok(!steps.some((s) => s.skill === 'reading'), 'reading is not in the daily mix');
   assert.ok(steps.some((s) => s.itemId === 't01-002' && s.extra));
+  const reading = buildSession(model, states, best, { now, topicIds: ['t01'], skills: ['reading'] });
+  assert.ok(reading.some((s) => s.itemId === 't01-001' && s.skill === 'reading' && !s.card));
   const fin = pickFinisher(model, states, best, new Set());
   assert.equal(fin.itemId, 't01-001');
+  assert.equal(fin.skill, 'listening');
+});
+
+test('session: seeded known phrases and own words get "Still know it?"; a no puts it into practice', () => {
+  const model = buildModel(syllabus, [], [{ id: 'w-1', english: 'water', hanzi: '水', jyutping: 'seoi2' }]);
+  const now = Date.now();
+  const seed = { stage: 0, due: now - 1, reps: 0, lapses: 0, last: null, introduced: true };
+  const states = new Map([
+    ['t01-001|speaking', { ...seed }], // seeded before 0.5.0 (no marker)
+    ['t01-002|speaking', { ...seed, known: true }],
+    ['w-1|speaking', { ...seed, stage: 2, reps: 3, lastResult: 'good' }],
+    ['t01-003|speaking', { ...seed, reps: 2, lastResult: 'again', practise: true, known: undefined }],
+  ]);
+  const steps = buildSession(model, states, new Map(), { now, topicIds: ['t01'], maxNew: 0 });
+  const kinds = Object.fromEntries(steps.filter((s) => !s.extra).map((s) => [s.itemId, s.kind]));
+  assert.equal(kinds['t01-001'], 'known');
+  assert.equal(kinds['t01-002'], 'known');
+  assert.equal(kinds['w-1'], 'known');
+  assert.equal(kinds['t01-003'], 'exercise');
+});
+
+test('SRS: "Still know it?" yes passes instantly and jumps ahead', () => {
+  const now = 1_000_000_000_000;
+  let r = applyKnown({ stage: 0, due: now - 1, reps: 0, lapses: 0, introduced: true }, 0, now);
+  assert.equal(r.state.stage, KNOWN_JUMP);
+  assert.equal(r.state.due, now + INTERVAL_DAYS[KNOWN_JUMP] * DAY);
+  assert.ok(r.state.known);
+  r = applyKnown(r.state, r.best, r.state.due + 1);
+  assert.equal(r.state.stage, KNOWN_JUMP + 1);
+  const early = applyKnown(r.state, r.best, now + DAY);
+  assert.equal(early.state.stage, KNOWN_JUMP + 1, 'an early yes changes nothing');
 });
 
 test('tier bar counts syllabus items only and never exceeds 100', () => {

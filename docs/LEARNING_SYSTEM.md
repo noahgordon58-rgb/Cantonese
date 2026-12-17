@@ -71,6 +71,9 @@ A separate section, approved by Noah on 17 Dec, for word order and vocabulary in
 
 ## Daily 15
 
+**0.5.0 (Noah, 17 Dec): one card per phrase.** Each phrase has one review card. Its schedule is the phrase's speaking state. Each time it's due it takes turns: hear it (if Valerie has recorded it), then say it, then hear it. A right answer lifts the bar of the skill used to the card's stage. Reading, typing and writing are optional practice on their own schedules ("Practise one thing") and never appear in Daily 15. Words he already knew (notebook words, and syllabus phrases linked to them) come up as "Still know it?": yes passes (first yes jumps to stage 4), no moves it into normal practice for good. Quick checks don't count towards the review load that slows new phrases. "Close" moves a card up with half the usual gap; "couldn't hear" isn't graded.
+
+
 `src/session.js`.
 
 1. Due reviews across all open topics and your own words, most urgent first (overdue relative to interval, past misses, early stages).

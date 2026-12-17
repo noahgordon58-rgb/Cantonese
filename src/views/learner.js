@@ -102,7 +102,7 @@ export function renderToday(main) {
     h('header.page-head', h('p.eyebrow', `${greeting()}${name ? `, ${name}` : ''}`), h('h1', L('tab:today', 'Today'))),
     h('section.card.hero',
       h('h2', 'Daily 15'),
-      h('p', 'A mix of what is due, what is shaky, and a few new phrases.'),
+      h('p', 'Hearing and saying what is due, a few new phrases, and quick checks on words you already know.'),
       h('div.actions.actions-start',
         button(L('action:start', 'Start'), () => navigate('#/practice?mode=daily')),
         button('Just two minutes', () => navigate('#/practice?mode=short'), { kind: 'secondary' })
@@ -116,6 +116,7 @@ export function renderToday(main) {
     h('section.card',
       h('h2.section-title', 'Practise one thing'),
       focusPicker(L),
+      h('p.meta', 'Reading, typing and writing are extra practice here. They never add to Daily 15.'),
       h('div.chip-row',
         h('button.chip.chip-all', { type: 'button', onclick: () => navigate(`#/practice?mode=focus&focus=${currentFocus}`) }, 'Everything'),
         SKILLS.map((s) =>
@@ -179,6 +180,7 @@ export function renderTopic(main, { id }) {
       : null,
     h('section.card',
       focusPicker(L),
+      h('p.meta', 'Reading, typing and writing are extra practice here. They never add to Daily 15.'),
       h('div.actions.actions-start', button(L('action:practise', 'Practise this topic'), () => navigate(`#/practice?mode=topic&topic=${id}&focus=${currentFocus}`)))
     ),
     h('section.card',
@@ -387,7 +389,7 @@ export function renderYou(main) {
     feedbackSettings(),
     h('section.card',
       h('h2.section-title', 'How progress works'),
-      h('p.meta', 'Each skill has its own bar. A phrase counts fully once you have remembered it across about a month, and you move up a tier when about nine in ten of its phrases count. Your bars never go down: a slip brings a phrase back sooner but never takes progress away.'),
+      h('p.meta', 'Each skill has its own bar. Daily 15 reviews each phrase as one card that takes turns between hearing it and saying it; reading, typing and writing fill their bars through extra practice. A phrase counts fully once you have remembered it across about a month, and you move up a tier when about nine in ten of its phrases count. Your bars never go down: a slip brings a phrase back sooner but never takes progress away.'),
       h('p.meta', 'As you learn the words behind the buttons, the app switches them to Cantonese: first Jyutping, then characters once you can read them. Press and hold any Cantonese label to see the English.')
     ),
     h('section.card', h('div.actions.actions-start', button(labeler()('action:signout', 'Sign out'), async () => {
