@@ -1,11 +1,15 @@
 # Features
 
-*Last updated: 16 December 2026.* Status key: **Built and tested** (automated tests pass), **Built, untested on real devices** (works in desktop Chrome tests, not yet tried on the actual phones), **Proposed**.
+*Last updated: 17 December 2026.* Status key: **Built and tested** (automated tests pass), **Built, untested on real devices** (works in desktop Chrome tests, not yet tried on the actual phones), **Proposed**.
 
 Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supabase project. Every feature below is therefore at most "built, tested in Chrome with stand-ins".
 
 | Feature | Status | Notes |
 |---|---|---|
+| Vocab section: build the sentence from English with decoys and pinpointed errors (0.4.0) | Built, unit- and browser-tested | Own tab; `vocab` skill outside Daily 15 |
+| Vocab: every natural word order accepted; his new orders saved for her, never marked wrong; her Natural / Not natural (0.4.0) | Built, unit- and browser-tested | Needs schema.sql re-run to share orders |
+| Vocab: 9 sentence patterns built with different examples; say it another way; same word, new sentence; guess from context; tap a word (0.4.0) | Built, unit- and browser-tested | Glossary and alternatives are drafts for her |
+| Levels as a frequency ladder to 98% coverage; bars count against planned tier size (0.4.0) | Built, unit-tested | See LEVEL_PLAN.md |
 | Sign in with email and password; only two allowed accounts | Built, browser-tested with a stand-in server | Allow list and rules in `supabase/schema.sql` are untested against real Supabase |
 | Her side: recording list for topic 1 (39 phrases, 3 dialogues, six-tone set) plus the learner's own words | Built, browser-tested | Next topic appears once a topic is fully recorded and approved |
 | Her side: natural and clear takes, playback, re-record | Built, browser-tested with a fake microphone | Not tried on iPhone yet |

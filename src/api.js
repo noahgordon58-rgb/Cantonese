@@ -125,6 +125,18 @@ export async function upsertPhraseOfDay(rows) {
   check(await sb().from('phrase_of_day').upsert(rows, { onConflict: 'learner_id,day' }), 'Saving phrase of the day');
 }
 
+// ---- Word orders (Vocab, added in 0.4.0) ------------------------------------------
+// Needs the word_orders table from supabase/schema.sql; callers cope with it missing.
+
+export async function fetchWordOrders() {
+  return check(await sb().from('word_orders').select('*'), 'Loading word orders');
+}
+
+/** learnerOnly: he can only add new orders, so a resend of one already saved is skipped, not updated. */
+export async function upsertWordOrders(rows, { learnerOnly = false } = {}) {
+  check(await sb().from('word_orders').upsert(rows, { onConflict: 'id', ignoreDuplicates: learnerOnly }), 'Saving word orders');
+}
+
 // ---- Audio ------------------------------------------------------------------
 
 const AUDIO_CACHE = 'cz-audio-v1';

@@ -1,16 +1,23 @@
 # Syllabus content. Item tuple: (hanzi, jyutping, english, note, check_reason_or_None, extras_dict_optional)
-# extras keys: casual (common relaxed HK pronunciation), lit (literal meaning), type (phrase|word|pattern|particle), try_on_her (bool)
+# extras keys: casual (common relaxed HK pronunciation), lit (literal meaning), type (phrase|word|pattern|particle), try_on_her (bool),
+#   focus (the headword an item teaches; used for frequency coverage)
+#
+# Tier sizes (17 Dec 2026, approved by Noah): each tier is a step on a word-frequency ladder.
+# words_total = cumulative headwords by the end of the tier; plan_items = items planned for the
+# tier (new words + set phrases + patterns). The app's tier bar counts against plan_items so that
+# adding content never makes a bar drop. Coverage = share of running words in everyday spontaneous
+# Hong Kong conversation; Copper/Bronze measured on HKCanCor, Silver partly, Gold/Platinum estimated.
 
 TIERS = [
-    {"id": "copper", "name": "Copper", "cefr_loose": "pre-A1 to A1",
-     "can_do": "Get through a day at home and a family meal: greet, thank, apologise, say how you feel, ask her to repeat or slow down, handle simple numbers and times."},
-    {"id": "bronze", "name": "Bronze", "cefr_loose": "A1 to A2",
-     "can_do": "Run routine life in Cantonese: home routines, making plans, ordering at a cha chaan teng or yum cha, getting around and shopping in Hong Kong, phone calls, and using the core sentence particles."},
-    {"id": "silver", "name": "Silver", "cefr_loose": "A2 to B1",
-     "can_do": "Talk about what happened, describe people, see a doctor, take part in festivals and wedding customs, invite and decline politely, give simple opinions and tell a short story about your day."},
-    {"id": "gold", "name": "Gold", "cefr_loose": "B1 to B2",
+    {"id": "copper", "name": "Copper", "words_total": 400, "new_words": 400, "new_phrases": 250, "new_patterns": 15, "plan_items": 665, "coverage": "about 80%", "coverage_basis": "measured on HKCanCor", "cefr_loose": "pre-A1 to A1",
+     "can_do": "Get through a day at home and a family meal: greet, thank, apologise, say how you feel, ask anything, link ideas, use the core sentence particles and counting words, handle numbers and times."},
+    {"id": "bronze", "name": "Bronze", "words_total": 1200, "new_words": 800, "new_phrases": 400, "new_patterns": 25, "plan_items": 1225, "coverage": "about 88%", "coverage_basis": "measured on HKCanCor", "cefr_loose": "A1 to A2",
+     "can_do": "Run routine life in Cantonese: home routines and chores, saying what happened, making plans, ordering at a cha chaan teng or yum cha, getting around and shopping in Hong Kong, phone calls, and the words for clothes, the body and free time."},
+    {"id": "silver", "name": "Silver", "words_total": 2500, "new_words": 1300, "new_phrases": 600, "new_patterns": 35, "plan_items": 1935, "coverage": "about 93 to 95%", "coverage_basis": "partly measured, partly estimated", "cefr_loose": "A2 to B1",
+     "can_do": "Follow most everyday family conversation, describe people, see a doctor, take part in festivals and wedding customs, invite and decline politely, give simple opinions and tell a short story about your day."},
+    {"id": "gold", "name": "Gold", "words_total": 5000, "new_words": 2500, "new_phrases": 800, "new_patterns": 40, "plan_items": 3340, "coverage": "about 97%", "coverage_basis": "estimate", "cefr_loose": "B1 to B2",
      "can_do": "Hold real conversations: comfort and apologise properly, banter, handle Hong Kong admin and work, follow TV with support, report what others said, understand common slang."},
-    {"id": "platinum", "name": "Platinum", "cefr_loose": "B2 and above",
+    {"id": "platinum", "name": "Platinum", "words_total": 9000, "new_words": 4000, "new_phrases": 1000, "new_patterns": 35, "plan_items": 5035, "coverage": "about 98%", "coverage_basis": "estimate (English research, HSK, no Cantonese study exists)", "cefr_loose": "B2 and above",
      "can_do": "Keep up with fast group conversation at family dinners, argue a point, get jokes and wordplay, and speak at formal occasions such as a wedding toast."},
 ]
 
@@ -347,7 +354,7 @@ topic("t13", "bronze", "Shopping", "detailed",
   ("街市", "gaai1 si5", "Wet market", "", None, {"type": "word"}),
  ])
 
-topic("t14", "bronze", "Sentence particles: the feel of Cantonese", "detailed",
+topic("t14", "copper", "Sentence particles: the feel of Cantonese", "detailed",
  ["Hear what a particle adds: softening, urging, surprise, 'you know', 'only'",
   "Use the most common particles yourself without sounding odd"],
  "Listen to her react to news and identify the feeling each particle adds; then react yourself.",
@@ -393,7 +400,7 @@ topic("t16", "bronze", "Phone calls and messages", "detailed",
  ])
 
 # ---------------- SILVER (outline) ----------------
-topic("t17", "silver", "Talking about what happened", "outline",
+topic("t17", "bronze", "Talking about what happened", "outline",
  ["Say what you did, and whether you've ever done something"],
  "Tell her what you did today and ask about her day.",
  [
@@ -421,7 +428,7 @@ topic("t19", "silver", "Health and the doctor", "outline",
   ("邊度痛呀？", "bin1 dou6 tung3 aa3", "Where does it hurt?", "", None, {}),
   ("食藥", "sik6 joek6", "Take medicine", "Medicine is 'eaten'.", None, {}),
  ])
-topic("t20", "silver", "Home and chores", "outline",
+topic("t20", "bronze", "Home and chores", "outline",
  ["Share out jobs around the flat"], "Agree who does what this weekend.",
  [
   ("執屋", "zap1 uk1", "Tidy the house", "", None, {}),
@@ -613,4 +620,17 @@ topic("ui", "copper", "Words around the app", "interface",
   ("天氣", "tin1 hei3", "Weather", "", UIQ, {"type": "word", "label": "topic:t15"}),
   ("打電話", "daa2 din6 waa2", "Phone calls", "", UIQ, {"type": "word", "label": "topic:t16"}),
   ("登出", "dang1 ceot1", "Sign out", "", UIQ, {"type": "word", "label": "action:signout"}),
+  # 17 Dec 2026: labels for the new Copper topics.
+  ("常用詞", "soeng4 jung6 ci4", "Common words", "", UIQ, {"type": "word", "label": "topic:t38"}),
+  ("量詞", "loeng6 ci4", "Counting words", "The grammar term for classifiers.", UIQ, {"type": "word", "label": "topic:t39"}),
+  ("問問題", "man6 man6 tai4", "Asking questions", "", UIQ, {"type": "word", "label": "topic:t40"}),
+  ("日常動作", "jat6 soeng4 dung6 zok3", "Everyday actions", "", UIQ, {"type": "word", "label": "topic:t41"}),
+  ("幾時", "gei2 si4", "When", "", UIQ, {"type": "word", "label": "topic:t42"}),
+  ("形容", "jing4 jung4", "Describing", "", UIQ, {"type": "word", "label": "topic:t43"}),
+  ("句式", "geoi3 sik1", "Sentence patterns", "", UIQ, {"type": "word", "label": "topic:t62"}),
+  ("詞彙", "ci4 wui6", "Vocab", "Vocabulary. A little formal; she may prefer another word.", "Interface word: is 詞彙 natural for the Vocab section, or would you call it something else?", {"type": "word", "label": "tab:vocab"}),
  ], kind="interface")
+
+# Core vocabulary topics and the learning order (17 Dec 2026).
+import content_core  # noqa: E402  (registers topics t38 onwards)
+TOPIC_ORDER = content_core.TOPIC_ORDER

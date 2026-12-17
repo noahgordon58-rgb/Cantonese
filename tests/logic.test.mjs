@@ -77,6 +77,14 @@ test('only the first topic is open at the start, next opens after all items intr
   assert.deepEqual(unlockedTopicIds(model, new Set()), ['t01', 'ui']);
   const t01 = model.topics.find((t) => t.id === 't01');
   assert.deepEqual(unlockedTopicIds(model, new Set(t01.itemIds)), ['t01', 't02', 'ui']);
+  // A topic already started stays visible even when an earlier topic is still open.
+  const t40 = model.topics.find((t) => t.id === 't40');
+  assert.ok(unlockedTopicIds(model, new Set([t40.itemIds[0]])).includes('t40'));
+  const t08 = model.topics.find((t) => t.id === 't08');
+  const seen = unlockedTopicIds(model, new Set([...t01.itemIds, t08.itemIds[0]]));
+  assert.deepEqual(seen, ['t01', 't02', 't08', 'ui']);
+  // Only practised items count: a word seeded as already known doesn't reveal its topic.
+  assert.deepEqual(unlockedTopicIds(model, new Set([...t01.itemIds, t08.itemIds[0]]), new Set(t01.itemIds)), ['t01', 't02', 'ui']);
 });
 
 test('recording queue lists topic items, dialogues, tone set and own words', () => {
@@ -125,7 +133,8 @@ test('session: due reviews included, extras flagged, finisher picks strongest', 
 });
 
 test('tier bar counts syllabus items only and never exceeds 100', () => {
-  const model = buildModel(syllabus, [], [{ id: 'w-1', english: 'water' }]);
+  const unplanned = { ...syllabus, tiers: syllabus.tiers.map((t) => ({ ...t, plan_items: 0 })) };
+  const model = buildModel(unplanned, [], [{ id: 'w-1', english: 'water' }]);
   const best = new Map();
   assert.deepEqual(tierBar(model, 'speaking', best), { tier: 'copper', pct: 0, raw: 0, complete: false });
   for (const i of model.items) if (i.tier === 'copper') best.set(`${i.id}|speaking`, 5);

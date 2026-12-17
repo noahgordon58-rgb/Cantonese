@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 (17 December 2026)
+
+Level rework, approved by Noah on 17 Dec. Plan and sources: LEVEL_PLAN.md.
+
+- **Levels are now a word-frequency ladder towards 98% coverage.** Cumulative words: Copper 400, Bronze 1,200, Silver 2,500, Gold 5,000, Platinum 9,000, plus about 3,050 set phrases and 150 sentence patterns in all. Each tier in the syllabus now records its planned size, coverage target and the basis for that figure.
+- **Tier bars count against the planned tier size** (or the items written, if more). Writing new content for a tier can no longer make its bar drop or stall at its old high-water mark. A consequence: no tier can be completed before its content is written.
+- **Topic moves** (ids unchanged, progress unaffected): Sentence particles (t14) to Copper; Talking about what happened (t17) and Home and chores (t20) to Bronze.
+- **Six new Copper topics, 159 items**, from the most frequent words in real Hong Kong conversation (HKCanCor) that the course and Noah's notebook didn't yet cover: Little words that hold talk together (t38), Counting words (t39), Asking anything (t40), Everyday doing words (t41), When things happen (t42), Describing things (t43). Each word is taught inside a short sentence; items carry a new `focus_word` field naming the headword. Six interface words (ui-034 to ui-039) name the new topics. All are drafts for Valerie.
+- **New learning order:** the new topics sit between the existing Copper topics (Asking anything after Keeping a conversation going, and so on). Order now comes from `TOPIC_ORDER` in `tools/syllabus/content_core.py`.
+- **A topic you've practised in never disappears** if a reordered syllabus puts a new topic before it. Words seeded as already known from the notebook import don't reveal later topics.
+- **18 new outline topics** (t44 to t61) mark where Bronze to Platinum content will go: clothes, the body, hobbies, colours and sizes, renting, travel, money, food in depth, news, feelings, technology, idioms, written Chinese read aloud, Hong Kong history and culture, and a Core words strand per tier.
+- **New Vocab section** (its own tab), approved by Noah on 17 Dec:
+  - **Build the sentence:** the English is shown; tap Cantonese word tiles (characters and Jyutping) into order. One or two decoy words are mixed in. After checking, each tile is marked right, wrong place, or "doesn't belong", and anything missing is named.
+  - **Every natural word order counts.** Each sentence carries its accepted orders: the usual one plus drafted alternatives (18 so far). An order he builds that isn't listed is **saved for Valerie and never marked wrong** (it counts as "close": back tomorrow, no stage lost). Other right orders are shown after each answer.
+  - **Valerie's side** gets a "Word orders to check" card: course-suggested alternatives and his new orders, each with Natural / Not natural. Her yes makes it right for him; her no removes it.
+  - **Sentence patterns** (new Copper topic t62, 9 patterns, 24 example sentences): 咗…未, 有冇 + verb, verb + 先, topic first, time before the verb, 比, verb + 得, verb + 緊, verb + 過. Each comes back with a different example sentence each time. Open from the start in Vocab.
+  - **Say it another way** (9 sentences with a second wording), **same word, new sentence**, **guess from context** (a sentence with exactly one word you haven't met; logged, no progress change), and **tap a word** on every answer screen for its meaning and up to three other sentences using it (a 396-word glossary, drafts for Valerie).
+  - Own spaced-repetition state per sentence under a new skill, `vocab`, with its own level bar on the Vocab page. It is kept out of Daily 15 and the five skill bars, so it adds nothing to the daily review load.
+  - **Needs `supabase/schema.sql` run again** (adds 'vocab' to the progress table and a `word_orders` table). Until then Vocab answers and word orders wait on the phone and sync afterwards; nothing else is held up.
+- Syllabus content version 0.3.0: 491 items, 63 topics; items carry `tiles`, `orders`, `focus_word`, and where relevant `examples` and `other_ways`; a top-level `glossary`. Coverage scripts in the project files (`syllabus/research/`).
+- Tests: 63 unit tests (15 new, 3 updated), 56 browser checks (13 new).
+
+
 ## 0.3.1 (16 December 2026)
 
 - **New app icon** from Noah's artwork: 粵 in a red speech bubble, bauhinia flower, teal Hong Kong skyline, cream with a gold border. Outer white margin and shadow cropped; corners transparent on the standard icons and filled with cream on the iPhone and Android "maskable" icons. The maskable icon is scaled so 粵 and the flower sit inside Android's safe zone. The skyline is recognisable down to about 48 px and becomes a teal band below that. Favicon is now a PNG (`icons/favicon-48.png`); the old `icons/icon.svg` is removed. How they were made: DESIGN_SYSTEM.md, "App icon".

@@ -40,6 +40,12 @@ export function mergeSyllabusItem(item, native) {
     podCandidate: !!item.phrase_of_day_candidate,
     uiLabel: item.ui_label || null,
     iface: false, // set by buildModel for items in the interface-words topic
+    // Vocab section. If she has corrected the wording, buildModel re-tiles her version.
+    focusWord: item.focus_word || null,
+    tiles: n.hanzi_override || n.jyutping_override ? null : item.tiles || [],
+    orders: n.hanzi_override || n.jyutping_override ? null : item.orders || [],
+    examples: item.examples || [],
+    otherWays: item.other_ways || [],
   };
 }
 
@@ -81,6 +87,14 @@ export function buildModel(syllabus, nativeRows = [], ownRows = []) {
   const items = [];
   for (const it of syllabus.items) items.push(mergeSyllabusItem(it, nativeById.get(it.id)));
   for (const row of ownRows) items.push(mergeOwnItem(row, nativeById.get(row.id)));
+  const lexicon = lexiconOf(syllabus);
+  for (const it of items) {
+    if (it.own || it.tiles) continue;
+    // Corrected by her: split her version into tiles; her version is the one right order.
+    const tiles = tileSentence(it.hanzi, it.jyutping, lexicon);
+    it.tiles = tiles.length >= 2 && tiles.length <= 9 ? tiles : [];
+    it.orders = it.tiles.length ? [it.tiles.map((t) => t.h)] : [];
+  }
   const byId = new Map(items.map((i) => [i.id, i]));
   const topics = syllabus.topics.map((t) => ({
     id: t.id,
@@ -99,7 +113,39 @@ export function buildModel(syllabus, nativeRows = [], ownRows = []) {
     if (t.kind !== INTERFACE_KIND) continue;
     for (const id of t.itemIds) if (byId.has(id)) byId.get(id).iface = true;
   }
-  return { items, byId, topics, tiers: syllabus.tiers, nativeById };
+  return { items, byId, topics, tiers: syllabus.tiers, nativeById, glossary: syllabus.glossary || {}, lexicon };
+}
+
+const HAN_RE = /\p{Script=Han}/u;
+
+/** Every word the syllabus already splits sentences into, plus the glossary. */
+export function lexiconOf(syllabus) {
+  const lex = new Set(Object.keys(syllabus.glossary || {}));
+  for (const it of syllabus.items || []) for (const t of it.tiles || []) lex.add(t.h);
+  return lex;
+}
+
+/**
+ * Split a sentence into word tiles [{ h, j }] by longest match against the lexicon (the same
+ * rule as tools/syllabus/vocab.py). [] if characters and Jyutping syllables don't line up.
+ */
+export function tileSentence(hanzi, jp, lexicon) {
+  if (!hanzi || !jp || /[\/…A-Za-z]|\.\.\./.test(hanzi)) return [];
+  const chars = [...hanzi].filter((c) => HAN_RE.test(c));
+  const syls = jp.toLowerCase().match(/[a-z]+[1-6]/g) || [];
+  if (!chars.length || chars.length !== syls.length) return [];
+  const out = [];
+  for (let i = 0; i < chars.length; ) {
+    for (const n of [4, 3, 2, 1]) {
+      const w = chars.slice(i, i + n).join('');
+      if (i + n <= chars.length && (n === 1 || lexicon.has(w))) {
+        out.push({ h: w, j: syls.slice(i, i + n).join(' ') });
+        i += n;
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 /** Skills an item can be practised in right now, given its best stages per skill. */
@@ -117,8 +163,12 @@ export function availableSkills(item, bestBySkill = {}) {
 /**
  * Topics the learner can see. Topics unlock in order: the next one opens once every
  * item in all earlier topics has been introduced. Future topics stay hidden.
+ * A topic the learner has already practised in always stays visible, even if a reordered
+ * syllabus puts a new topic before it (17 Dec 2026 level rework). practisedIds: items actually
+ * reviewed in a session; words seeded as already known from an import don't count, so knowing
+ * one word from a later topic doesn't reveal it.
  */
-export function unlockedTopicIds(model, introducedIds) {
+export function unlockedTopicIds(model, introducedIds, practisedIds = introducedIds) {
   const open = [];
   const ordered = [...model.topics].sort((a, b) => a.order - b.order);
   // The interface-words topic sits outside the chain: always open, never blocks the next topic.
@@ -128,6 +178,10 @@ export function unlockedTopicIds(model, introducedIds) {
     open.push(t.id);
     const allIntroduced = t.itemIds.every((id) => introducedIds.has(id));
     if (!allIntroduced) break;
+  }
+  for (const t of ordered) {
+    if (t.kind === INTERFACE_KIND || t.status !== 'detailed' || open.includes(t.id)) continue;
+    if (t.itemIds.some((id) => practisedIds.has(id))) open.push(t.id);
   }
   return [...open, ...iface];
 }

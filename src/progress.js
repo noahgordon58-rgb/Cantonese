@@ -10,7 +10,8 @@ export const TIER_UP_AT = 0.9;
 
 /**
  * Tier bar for one skill. Counts syllabus items only (not your own words, not the interface
- * words), so adding words or recordings never changes the size of a tier.
+ * words), against the tier's planned size, so adding words, recordings or new syllabus content
+ * never changes the size of a tier.
  * best: Map key `${itemId}|${skill}` -> best stage.
  * held: { [tier]: highest % ever shown } for this skill. A tier once shown complete stays complete,
  *       even if content added later would lower its share: tiers never go backwards.
@@ -23,11 +24,21 @@ export function tierBar(model, skill, best, held = {}) {
     if (!items.length) continue;
     last = tier;
     const sum = items.reduce((s, i) => s + mastery(best.get(`${i.id}|${skill}`)), 0);
-    const raw = (sum / items.length) * 100;
+    const raw = (sum / tierSize(model, tier, items.length)) * 100;
     const pct = Math.min(100, raw / TIER_UP_AT);
     if (pct < 100 && !((held[tier] || 0) >= 100)) return { tier, pct, raw, complete: false };
   }
   return { tier: last || 'platinum', pct: 100, raw: 100, complete: true };
+}
+
+/**
+ * The number a tier bar counts against: the tier's planned size (syllabus tiers[].plan_items),
+ * or the items written so far if that is larger. Counting against the plan means that writing
+ * new content for a tier never makes its bar drop or stall (Noah, 17 Dec 2026).
+ */
+export function tierSize(model, tier, written) {
+  const plan = (model.tiers || []).find((t) => t.id === tier);
+  return Math.max(written, (plan && plan.plan_items) || 0) || 1;
 }
 
 /** Progress across all skills for a set of items (used for topic and "your words" bars). */

@@ -14,7 +14,12 @@ export const SKILL_LABELS = {
   reading: 'Reading',
   typing: 'Typing',
   writing: 'Writing',
+  vocab: 'Vocab',
 };
+
+// The Vocab section (0.4.0) keeps its own spaced-repetition state per sentence under this skill.
+// It is deliberately not in SKILLS: Daily 15 and the five skill bars stay as they are.
+export const VOCAB_SKILL = 'vocab';
 
 const DAY = 24 * 60 * 60 * 1000;
 

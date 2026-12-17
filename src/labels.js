@@ -15,6 +15,7 @@ export const LABELS = {
   'tab:topics': 'Topics',
   'tab:words': 'Words',
   'tab:you': 'You',
+  'tab:vocab': 'Vocab',
   'action:practise': 'Practise',
   'action:start': 'Start',
   'action:continue': 'Continue',
