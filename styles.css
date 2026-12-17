@@ -490,3 +490,30 @@ body::before {
 .order-row { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .order-row:last-child { border-bottom: 0; }
 .order-new { font: 600 1.3rem/1.3 var(--font-han); margin: 6px 0 2px; }
+
+/* ---- Her side: new today, what she heard (0.6.0) ---- */
+.pod-native { border-left: 4px solid var(--accent); }
+.heard { margin-top: 10px; }
+.heard .prompt-small { margin-bottom: 6px; }
+.heard-row .btn { min-width: 0; }
+.heard-done { font-weight: 600; color: var(--jade); margin: 0 0 4px; }
+.new-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; }
+.new-row { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.new-row:last-child { border-bottom: 0; }
+.new-face .english { margin: 2px 0 0; }
+.new-hanzi { font: 600 1.5rem/1.3 var(--font-han-display); display: block; }
+.new-earlier { margin-top: 14px; }
+.new-earlier summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; }
+.wording-done { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 0 4px; }
+.wording-done p { margin: 0; font-weight: 600; color: var(--jade); }
+.heard-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 10px; }
+.heard-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; }
+.heard-face span[lang] { font: 600 1.15rem/1.3 var(--font-han); }
+.heard-verdict { font-weight: 700; font-size: 0.9rem; }
+.heard-right .heard-verdict { color: var(--good); }
+.heard-close .heard-verdict { color: var(--gold); }
+.heard-wrong .heard-verdict { color: var(--muted); }
+.heard-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-style: italic; }
+.rec-row .badge { margin: 0; }
+.heard-done-close { color: var(--bronze); }
+.heard-done-wrong { color: var(--muted); }

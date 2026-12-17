@@ -151,7 +151,9 @@ async function boot() {
     }
     if (!store.state.storageError) storageWarned = null;
     const p = location.hash || '#/';
-    if (['#/', '#', '#/topics', '#/you', '#/vocab'].includes(p) && store.state.member) {
+    // Not while she (or he) is part-way through a form on the page: a refresh would lose it.
+    const busyForm = document.querySelector('#main form:not([hidden])');
+    if (['#/', '#', '#/topics', '#/you', '#/vocab'].includes(p) && store.state.member && !busyForm) {
       const scrollY = window.scrollY;
       render();
       window.scrollTo(0, scrollY);
@@ -160,6 +162,10 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && store.state.user) store.syncAll();
   });
+  // Her side keeps up with his day while it's open (today's phrase, what he has just learnt).
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && store.state.user && store.state.member && store.state.member.role === 'native') store.syncAll();
+  }, 120000);
   const session = await api.currentSession();
   if (!session) return renderLogin();
   await startSignedIn(session);

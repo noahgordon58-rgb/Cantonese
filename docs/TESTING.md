@@ -1,6 +1,6 @@
 # Testing
 
-*Last updated: 16 December 2026 (0.3.0)*
+*Last updated: 17 December 2026 (0.6.0). Last run: 75 unit tests and 74 browser checks, all passed.*
 
 ## Automated
 
@@ -28,6 +28,7 @@ Checks: wrong password message; her list (43 entries for topic 1); recording nat
 4. Sign in as Noah, then try to open her side URL (`#/record/t01-001`): it should send you home.
 5. Turn on aeroplane mode, answer two exercises, turn it off, open the You tab: "All progress saved".
 6. Download a backup from the You tab and check it opens.
+7a. Re-run `schema.sql` (0.6.0): record a phrase and stay quiet, check it stops by itself; do a Daily 15 with a new phrase and check it shows on her side under "New for Noah today"; tap Right on it on her side and check "Valerie heard you" on his Today.
 7. Re-run `schema.sql` (0.3.0): then check her side shows his phrase of the day after he taps "I said it".
 8. Re-run `schema.sql` (0.4.0): build a sentence in a new order in Vocab; check it appears on her side under "Word orders to check", tap Natural, and check it is then marked right for him.
 8. On the real phones: per-syllable chips after speaking, "Yours"/"Hers" part playback, the one-syllable retry, and press-and-hold on a Cantonese label.

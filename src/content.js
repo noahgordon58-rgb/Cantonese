@@ -86,7 +86,15 @@ export function buildModel(syllabus, nativeRows = [], ownRows = []) {
   const nativeById = new Map(nativeRows.map((r) => [r.item_id, r]));
   const items = [];
   for (const it of syllabus.items) items.push(mergeSyllabusItem(it, nativeById.get(it.id)));
-  for (const row of ownRows) items.push(mergeOwnItem(row, nativeById.get(row.id)));
+  // One of his words that is also a course phrase uses her work on the course phrase (0.6.0), so
+  // she never records or checks the same thing twice.
+  const bareHanzi = (t) => (t || '').replace(/[。，！？.,!?、\s]/g, '');
+  const courseNative = new Map();
+  for (const it of syllabus.items) {
+    const n = nativeById.get(it.id);
+    if (n && !it.retired && it.hanzi) courseNative.set(bareHanzi(it.hanzi), n);
+  }
+  for (const row of ownRows) items.push(mergeOwnItem(row, nativeById.get(row.id) || courseNative.get(bareHanzi(row.hanzi))));
   const lexicon = lexiconOf(syllabus);
   const readings = charReadings(syllabus);
   // Her version of the characters without Jyutping: read it from the syllabus's own readings,

@@ -137,6 +137,26 @@ export async function upsertWordOrders(rows, { learnerOnly = false } = {}) {
   check(await sb().from('word_orders').upsert(rows, { onConflict: 'id', ignoreDuplicates: learnerOnly }), 'Saving word orders');
 }
 
+// ---- Her side: what he learnt, and what she heard (added in 0.6.0) --------------------
+// Need the learnt_items and heard_checks tables from supabase/schema.sql; callers cope with them missing.
+
+export async function fetchLearnt(sinceDay) {
+  return check(await sb().from('learnt_items').select('*').gte('day', sinceDay).order('day', { ascending: false }).limit(500), 'Loading new phrases');
+}
+
+/** First day wins: a resend of one already saved is skipped, not updated. */
+export async function upsertLearnt(rows) {
+  check(await sb().from('learnt_items').upsert(rows, { onConflict: 'learner_id,item_id', ignoreDuplicates: true }), 'Saving new phrases');
+}
+
+export async function fetchHeardChecks() {
+  return check(await sb().from('heard_checks').select('*').order('at', { ascending: false }).limit(500), 'Loading what she heard');
+}
+
+export async function insertHeardChecks(rows) {
+  check(await sb().from('heard_checks').upsert(rows, { onConflict: 'id', ignoreDuplicates: true }), 'Saving what you heard');
+}
+
 // ---- Audio ------------------------------------------------------------------
 
 const AUDIO_CACHE = 'cz-audio-v1';

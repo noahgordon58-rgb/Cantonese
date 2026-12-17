@@ -4,7 +4,7 @@ import { h, button, icon, tierBar as tierBarView, add } from '../ui.js';
 import * as ex from './exercises.js';
 import * as audio from '../audio.js';
 import * as sfx from '../sfx.js';
-import { state, stateMap, bestMap, recordAnswer, recordCardAnswer, recordKnown, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
+import { state, stateMap, bestMap, recordAnswer, recordCardAnswer, recordKnown, markLearnt, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
 import { buildSession, pickFinisher, FOCUSES } from '../session.js';
 import { canNowLines, TIER_ORDER } from '../progress.js';
 import { SKILL_LABELS } from '../srs.js';
@@ -115,6 +115,8 @@ export function renderPractice(root, params) {
   function show(step) {
     const item = model.byId.get(step.itemId);
     used.add(item.id);
+    // First meeting with a phrase: it shows on her side under "New today" (0.6.0).
+    if (step.kind === 'intro' || step.isNew) markLearnt(item.id);
     const card = h('section.card.exercise', { 'aria-live': 'polite' });
     stage.replaceChildren(card);
     stage.focus({ preventScroll: true });

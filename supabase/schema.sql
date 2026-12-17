@@ -251,6 +251,50 @@ create policy "native decides word orders" on public.word_orders
   for update to authenticated using (public.is_native()) with check (public.is_native());
 
 -- ---------------------------------------------------------------------------
+-- Her side (added in app 0.6.0).
+-- 1. learnt_items: the day he first learnt each phrase, so she can see what's new today and use
+--    it with him. He writes; both read.
+-- 2. heard_checks: her verdict when she hears him use a phrase for real ('right', 'close' or
+--    'wrong', plus an optional note). She writes; both read. His app turns each one into a
+--    real-life speaking answer once. Append-only: a later check simply adds another row.
+-- ---------------------------------------------------------------------------
+create table if not exists public.learnt_items (
+  learner_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  item_id text not null,
+  day date not null,
+  updated_at timestamptz not null default now(),
+  primary key (learner_id, item_id)
+);
+alter table public.learnt_items enable row level security;
+drop policy if exists "members read learnt items" on public.learnt_items;
+create policy "members read learnt items" on public.learnt_items
+  for select to authenticated using (public.is_member());
+drop policy if exists "learner adds learnt items" on public.learnt_items;
+create policy "learner adds learnt items" on public.learnt_items
+  for insert to authenticated with check (learner_id = auth.uid() and public.is_member());
+drop policy if exists "learner updates learnt items" on public.learnt_items;
+create policy "learner updates learnt items" on public.learnt_items
+  for update to authenticated using (learner_id = auth.uid()) with check (learner_id = auth.uid());
+
+create table if not exists public.heard_checks (
+  id text primary key,
+  learner_id uuid not null references auth.users (id) on delete cascade,
+  item_id text not null,
+  verdict text not null check (verdict in ('right', 'close', 'wrong')),
+  note text,
+  created_by uuid not null references auth.users (id) default auth.uid(),
+  at timestamptz not null default now()
+);
+alter table public.heard_checks enable row level security;
+drop policy if exists "members read heard checks" on public.heard_checks;
+create policy "members read heard checks" on public.heard_checks
+  for select to authenticated using (public.is_member());
+drop policy if exists "native adds heard checks" on public.heard_checks;
+create policy "native adds heard checks" on public.heard_checks
+  for insert to authenticated with check (created_by = auth.uid() and public.is_native());
+-- No update or delete policies.
+
+-- ---------------------------------------------------------------------------
 -- Audio storage: private bucket. Members can listen; only the native speaker uploads.
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public)

@@ -52,8 +52,8 @@ const USERS = {
   'noah@example.com': { id: '11111111-1111-4111-8111-111111111111', role: 'learner', name: 'Noah' },
   'her@example.com': { id: '22222222-2222-4222-8222-222222222222', role: 'native', name: 'Mei' },
 };
-const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], phrase_of_day: [], word_orders: [], storage: new Map() };
-const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'], phrase_of_day: ['learner_id', 'day'], word_orders: ['id'] };
+const db = { item_native: [], learner_items: [], learner_notes: [], progress: [], review_log: [], phrase_of_day: [], word_orders: [], learnt_items: [], heard_checks: [], storage: new Map() };
+const KEYS = { item_native: ['item_id'], learner_items: ['id'], learner_notes: ['user_id', 'item_id'], progress: ['user_id', 'item_id', 'skill'], review_log: ['id'], phrase_of_day: ['learner_id', 'day'], word_orders: ['id'], learnt_items: ['learner_id', 'item_id'], heard_checks: ['id'] };
 // Until schema.sql 0.4.0 is run, the real database refuses the 'vocab' skill. Start that way.
 let schema040 = false;
 const tokens = new Map();
@@ -136,6 +136,14 @@ async function fakeSupabase(route) {
       const r = { ...r0 };
       if (ownOnly && !r.user_id) r.user_id = me.id;
       if (table === 'learner_items' && !r.owner) r.owner = me.id;
+      if (table === 'learnt_items') {
+        if (me.role !== 'learner' || (r.learner_id && r.learner_id !== me.id)) return json(403, { message: 'row-level security' });
+        r.learner_id = me.id;
+      }
+      if (table === 'heard_checks') {
+        if (me.role !== 'native' || (r.created_by && r.created_by !== me.id)) return json(403, { message: 'row-level security' });
+        r.created_by = me.id;
+      }
       if (table === 'phrase_of_day') {
         if (me.role !== 'learner' || (r.learner_id && r.learner_id !== me.id)) return json(403, { message: 'row-level security' });
         r.learner_id = me.id;
@@ -192,10 +200,12 @@ async function signIn(page, email) {
   await page.click('button[type=submit]');
 }
 
-async function record(page, ms = 1600) {
-  await page.click('.rec-btn');
+// Tap to record, then tap to stop after ms, unless it has already stopped by itself (0.6.0).
+async function record(page, ms = 1600, scope = page) {
+  const btn = scope.locator('.rec-btn').first();
+  await btn.click();
   await page.waitForTimeout(ms);
-  await page.click('.rec-btn');
+  if (await btn.evaluate((b) => b.classList.contains('recording'))) await btn.click();
 }
 
 const shot = (page, name) => page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });
@@ -223,12 +233,28 @@ try {
     check('her side opens on the recording list', (await page.locator('.rec-row').count()) >= 43, `${await page.locator('.rec-row').count()} rows`);
     await page.click('text=Start recording');
     await page.waitForSelector('.record-card');
+    // 0.6.0: recording stops by itself after speech then silence. The fake microphone loops
+    // 0.9 s of voice with 0.6 s gaps, so use a shorter quiet setting than the app's own.
+    const autoStop = await page.evaluate(async () => {
+      const audio = await import('./src/audio.js');
+      audio.audioContext();
+      const t0 = performance.now();
+      return await new Promise(async (resolve) => {
+        let rec = null;
+        const fail = setTimeout(() => resolve({ ok: false, ms: performance.now() - t0 }), 6000);
+        rec = await audio.startRecording({ maxSeconds: 8, autoStop: { silenceMs: 400, minSpeechMs: 200 }, onAutoStop: async () => {
+          clearTimeout(fail);
+          const ms = performance.now() - t0;
+          const { blob } = await rec.stop();
+          resolve({ ok: true, ms, size: blob.size });
+        } });
+      });
+    });
+    check('recording stops by itself when the speaker stops', autoStop.ok && autoStop.ms < 4000 && autoStop.size > 500, JSON.stringify(autoStop));
     await record(page);
     await page.waitForSelector('text=New take ready');
     const recBlocks = page.locator('.rec-block');
-    await recBlocks.nth(1).locator('.rec-btn').click();
-    await page.waitForTimeout(1600);
-    await recBlocks.nth(1).locator('.rec-btn').click();
+    await record(page, 1600, recBlocks.nth(1));
     await page.click("text=Yes, that's how I'd say it");
     await shot(page, '11-native-record');
     await page.click('text=Save and next');
@@ -693,7 +719,7 @@ try {
     await page.waitForSelector('text=Recordings');
     await page.waitForTimeout(1000);
     const pod = await page.locator('.pod').textContent().catch(() => '');
-    check('her side shows the phrase of the day and that she understood', /phrase of the day/.test(pod) && /understood/.test(pod), pod.slice(0, 80));
+    check('her side shows what he will try to say today, and that she understood', /will try to say this to you today/.test(pod) && /understood/.test(pod), pod.slice(0, 120));
     await shot(page, '85-native-phrase-of-day');
     check('her list includes the words behind the app', (await page.locator('.section-title', { hasText: 'Words around the app' }).count()) === 1);
     check('her side lists word orders to check, including his', (await page.locator('.orders-card').count()) === 1 && (await page.locator('.order-row', { hasText: 'built this order' }).count()) >= 1);
@@ -716,6 +742,38 @@ try {
         JSON.stringify(db.word_orders.filter((r) => r.status === 'rejected').slice(0, 1)));
     } else check('her fix for an order is saved', false, 'no course-suggested order to check');
 
+    // 0.6.0: what he learnt today, so she can use it; her verdicts feed his practice.
+    const newRows = page.locator('.new-today .new-row');
+    check('her side lists what he learnt today', (await newRows.count()) > 0 && db.learnt_items.length > 0, `${await newRows.count()} shown, ${db.learnt_items.length} on the server`);
+    await shot(page, '96-native-new-today');
+    const firstNew = newRows.first();
+    await firstNew.getByRole('button', { name: 'Right', exact: true }).click();
+    await firstNew.locator('input[name="note"]').fill('Sounded natural');
+    await firstNew.locator('button:has-text("Send")').click();
+    await page.locator('.pod .heard').getByRole('button', { name: 'Not right', exact: true }).click();
+    await page.locator('.pod .heard button:has-text("Send")').click();
+    await page.waitForTimeout(2500);
+    await shot(page, '97-native-heard');
+    const noahId = USERS['noah@example.com'].id;
+    check('her verdicts reach the server for his side', db.heard_checks.length === 2 && db.heard_checks.every((r) => r.learner_id === noahId) && db.heard_checks.some((r) => r.verdict === 'right' && r.note === 'Sounded natural') && db.heard_checks.some((r) => r.verdict === 'wrong'), JSON.stringify(db.heard_checks.map((r) => [r.item_id, r.verdict])));
+    check('her side shows what she said', (await page.locator('.heard-done').count()) >= 2);
+
+    // 0.6.0: something she has already checked isn't asked again.
+    await page.goto('http://localhost:5173/#/record/t01-006');
+    await page.waitForSelector('.record-card');
+    await page.click("text=Yes, that's how I'd say it");
+    await page.click('text=Save and next');
+    await page.waitForFunction(() => !location.hash.includes('t01-006'));
+    await page.goto('http://localhost:5173/#/');
+    await page.waitForSelector('.rec-row');
+    check('checked but not yet recorded shows as "Record only"', (await page.locator('a.rec-row[href="#/record/t01-006"] .badge', { hasText: 'Record only' }).count()) === 1);
+    await page.goto('http://localhost:5173/#/record/t01-006');
+    await page.waitForSelector('.record-card');
+    check('opening it again does not ask about the wording again', (await page.locator('.wording-done').isVisible()) && !(await page.locator('.wording').isVisible()));
+    await shot(page, '98-native-record-only');
+    await page.goto('http://localhost:5173/#/');
+    await page.waitForSelector('.rec-row');
+
     // 0.5.0: she can check and fix word meanings.
     check('her side lists word meanings to check', (await page.locator('.meanings-card .order-row').count()) > 0);
     await page.locator('.meanings-card .order-row').first().getByRole('button', { name: 'Fix', exact: true }).click();
@@ -724,6 +782,28 @@ try {
     await page.waitForTimeout(1500);
     check('her word-meaning fix is saved', db.item_native.some((r) => r.item_id.startsWith('g:') && r.english_override === 'her better meaning'));
     check('no errors on her side after fixes', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e)).length === 0, page.errors.join(' | '));
+    await ctx.close();
+  }
+
+  // ---- His side gets her verdicts (0.6.0)
+  {
+    const { ctx, page } = await newPhone();
+    await signIn(page, 'noah@example.com');
+    await page.waitForSelector('.tierbar');
+    await page.waitForTimeout(3000);
+    const fromHer = () => db.review_log.filter((r) => r.detail && r.detail.source === 'valerie-heard');
+    check('her verdicts count in his practice', fromHer().length === 2, `${fromHer().length} entries`);
+    const wrong = db.heard_checks.find((r) => r.verdict === 'wrong');
+    const p = db.progress.find((r) => r.item_id === wrong.item_id && r.skill === 'speaking');
+    check('"not right" puts it in Struggling without lowering it', !!(p && p.state.flagged));
+    check('Today shows what she heard, with her note', (await page.locator('.from-her .heard-item').count()) === 2 && (await page.textContent('.from-her')).includes('Sounded natural'));
+    check('the phrase of the day shows her verdict', /heard you say it/.test(await page.textContent('.pod')));
+    await shot(page, '99-today-from-her');
+    await page.reload();
+    await page.waitForSelector('.tierbar');
+    await page.waitForTimeout(3000);
+    check('each verdict counts once', fromHer().length === 2, `${fromHer().length} entries`);
+    check('no errors on his side', page.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e)).length === 0, page.errors.join(' | '));
     await ctx.close();
   }
 
