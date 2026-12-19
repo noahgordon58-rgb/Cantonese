@@ -196,7 +196,9 @@ function buildExtraSession(model, states, best, opts) {
   }
   if (focus === 'struggling') return spreadSameItem(struggling);
   if (focus === 'new') return [];
-  due.sort((a, b) => b.score - a.score);
+  // Shorter first among equals: reading and writing start with single words (Noah, 19 Dec).
+  const han = (id) => [...((model.byId.get(id) || {}).hanzi || '')].filter((c) => /\p{Script=Han}/u.test(c)).length;
+  due.sort((a, b) => b.score - a.score || han(a.itemId) - han(b.itemId));
   const steps = due.map((d) => ({ kind: 'exercise', itemId: d.itemId, skill: d.skill }));
   padWithExtras(steps, notDue, false);
   return spreadSameItem(steps);

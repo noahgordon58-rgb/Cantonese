@@ -77,3 +77,39 @@ test('a reading with its own meaning has its own glossary entry', () => {
   assert.match(syllabus.glossary['呢|ne1'], /what about/);
   assert.match(syllabus.glossary['行|hong4'], /line of work/);
 });
+
+import { markCharacter, gradeMarks } from '../src/writing.js';
+
+test('free writing: right order is marked right', () => {
+  const d = stroke('早');
+  const m = markCharacter(d.medians, d.medians);
+  assert.equal(m.orderSlips, 0);
+  assert.deepEqual(m.missing, []);
+  assert.equal(gradeMarks([m]), 'good');
+});
+
+test('free writing: a stroke drawn first that belongs last is marked out of order', () => {
+  const d = stroke('早');
+  const last = d.medians.length - 1;
+  const drawn = [d.medians[last], ...d.medians.slice(0, last)];
+  const m = markCharacter(drawn, d.medians);
+  assert.equal(m.orderSlips, 1);
+  assert.equal(m.strokes[0].stroke, last);
+  assert.equal(m.strokes[0].order, 'early');
+  assert.equal(gradeMarks([m]), 'close');
+});
+
+test('free writing: missing strokes and peeking are graded again', () => {
+  const d = stroke('早');
+  const m = markCharacter(d.medians.slice(0, 2), d.medians);
+  assert.ok(m.missing.length >= 3);
+  assert.equal(gradeMarks([m]), 'again');
+  assert.equal(gradeMarks([markCharacter(d.medians, d.medians)], { peeked: true }), 'again');
+});
+
+test('free writing: a stroke drawn backwards is noticed', () => {
+  const d = stroke('十');
+  const m = markCharacter([[...d.medians[0]].reverse(), d.medians[1]], d.medians);
+  assert.equal(m.backwards, 1);
+  assert.equal(m.orderSlips, 0);
+});

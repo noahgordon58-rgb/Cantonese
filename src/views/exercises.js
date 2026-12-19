@@ -11,7 +11,7 @@ import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
 import { spell, spellPhrase, checkEasy, diffEasy } from '../spelling.js';
 import { tileBank, checkTiles } from '../formats.js';
 import { labeler } from '../labelview.js';
-import { writingWords, pickWord, orderSlip, gradeWriting } from '../writing.js';
+import { writingWords, pickWord, markCharacter, gradeMarks } from '../writing.js';
 import { glossKey } from '../content.js';
 
 // ---- Shared pieces -------------------------------------------------------------
@@ -546,13 +546,47 @@ export function typing(el, item, done) {
 
 // ---- Reading --------------------------------------------------------------------
 
+// 0.8.1 (Noah, 19 Dec): reading is reading characters. Nothing but the characters shows until
+// you check. A phrase starts as single words (one per card, moving through its words); the whole
+// sentence comes once its reading has been right a few times.
+export const READ_SENTENCE_STAGE = 3;
+
 export function reading(el, item, done) {
+  const st = stateMap().get(`${item.id}|reading`);
+  const words = writingWords(item, state.model.lexicon);
+    const wordMode = words.length > 1 && (!st || (st.stage || 0) < READ_SENTENCE_STAGE);
+  const picked = wordMode ? pickWord(words, st ? st.reps || 0 : 0).word : null;
+  const shown = picked ? picked.h : item.hanzi;
+  const isWord = !!picked || words.length <= 1;
   const out = h('div.result');
-  const show = button('Show', () => {
+  const show = button('Check', () => {
     show.remove();
-    add(out, itemFace(item, { showHanzi: false }), listenControls(item, { autoplay: true }), selfRate((r) => done(r)));
+    const gloss = picked && state.model.glossary ? state.model.glossary[glossKey(state.model.glossary, picked)] : null;
+    add(out,
+      picked
+        ? h('div.face',
+          picked.j ? jyutping(picked.j, { large: true }) : null,
+          h('p.english', gloss || item.english),
+          h('p.meta', 'In the phrase:'),
+          h('p.read-context', { lang: 'zh-HK' }, highlightWord(item.hanzi, picked.h)),
+          item.jyutping ? jyutping(item.jyutping) : null,
+          h('p.meta', item.english))
+        : itemFace(item, { showHanzi: false }),
+      listenControls(item, { autoplay: !picked }),
+      selfRate((r) => done(r, { word: picked ? picked.h : null }), { yes: 'I read it', no: 'Not yet' }));
   });
-  add(el, h('p.eyebrow', 'Read it'), h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, item.hanzi), h('p.meta', 'Say it out loud and think of the meaning, then check.'), h('div.actions', show), out);
+  add(el,
+    h('p.eyebrow', 'Read it', h('span.mode-tag', isWord ? 'Word' : 'Sentence')),
+    h('div.hanzi.hanzi-xl.read-chars', { lang: 'zh-HK' }, shown),
+    h('p.meta', isWord ? 'Say it out loud and think what it means.' : 'Read the whole sentence out loud and think what it means.'),
+    h('div.actions', show),
+    out);
+}
+
+function highlightWord(hanzi, word) {
+  const at = (hanzi || '').indexOf(word);
+  if (at < 0) return hanzi;
+  return [hanzi.slice(0, at), h('mark.read-word', word), hanzi.slice(at + word.length)];
 }
 
 // ---- Writing --------------------------------------------------------------------
@@ -600,23 +634,80 @@ export function writing(el, item, done) {
   if (!picked) return freeWriting(el, item, item.hanzi, done);
   const { word } = picked;
   const chars = [...word.h];
-  // First time: trace over the outline. After that: from memory, with a hint after three misses.
+  // First time: a faint outline to write over. After that: from memory.
   const traced = !st || !st.reps;
   const size = Math.min(300, window.innerWidth - 56);
-  const totals = { strokes: 0, misses: 0, orderSlips: 0, shown: false };
+  const pad = 14;
+  const scale = (size - 2 * pad) / 1024;
+  const toChar = ([px, py]) => [(px - pad) / scale, (size - 124 * scale - pad - py) / scale];
+  let peeked = false;
+  const marks = [];
+  const drawnByChar = [];
 
   const gloss = state.model.glossary && (state.model.glossary[glossKey(state.model.glossary, word)] || null);
-  const context = words.length > 1 || (item.hanzi && [...item.hanzi].filter((c) => /\p{Script=Han}/u.test(c)).length > chars.length)
-    ? sentenceBlank(item.hanzi, word.h)
-    : null;
+  const hanCount = [...(item.hanzi || '')].filter((c) => /\p{Script=Han}/u.test(c)).length;
+  const context = hanCount > chars.length ? sentenceBlank(item.hanzi, word.h) : null;
   const progress = h('div.write-progress', { 'aria-hidden': 'true' }, chars.map(() => h('span.write-slot', '')));
-  const status = h('p.write-status', { 'aria-live': 'polite' }, traced ? 'Trace each stroke in order.' : 'Write it from memory, stroke by stroke.');
+  const status = h('p.write-status', { 'aria-live': 'polite' },
+    traced ? 'Write over the outline, in the order you think is right.' : 'Write it from memory. The order is marked when you finish.');
   const box = h('div.write-box', { style: { width: `${size}px`, height: `${size}px` } });
   const target = h('div.write-target');
-  add(box, gridSvg(size), target);
+  const canvas = h('canvas.write-canvas', { width: size * 2, height: size * 2, style: { width: `${size}px`, height: `${size}px` }, 'aria-label': 'Writing area' });
+  add(box, gridSvg(size), target, canvas);
   const out = h('div.result');
-  const showBtn = button('Show me', () => showMe(), { kind: 'secondary' });
-  const controls = h('div.actions', showBtn);
+  const ctx = canvas.getContext('2d');
+  let strokes = [];
+  let current = null;
+
+  const redraw = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = cssVar('--ink', '#2b1d12');
+    ctx.lineWidth = 22;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const s of [...strokes, current].filter(Boolean)) {
+      ctx.beginPath();
+      s.forEach(([x, y], k) => (k ? ctx.lineTo(x * 2, y * 2) : ctx.moveTo(x * 2, y * 2)));
+      ctx.stroke();
+    }
+  };
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * size, ((e.clientY - r.top) / r.height) * size];
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    current = [pos(e)];
+    redraw();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!current) return;
+    current.push(pos(e));
+    redraw();
+  });
+  const endStroke = () => {
+    if (current && current.length > 1) strokes.push(current);
+    current = null;
+    redraw();
+    doneBtn.disabled = !strokes.length;
+  };
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  let writer = null;
+  let charIndex = 0;
+  let charData = null;
+  const undoBtn = button('Undo', () => { strokes.pop(); redraw(); doneBtn.disabled = !strokes.length; }, { kind: 'ghost' });
+  const clearBtn = button('Clear', () => { strokes = []; redraw(); doneBtn.disabled = true; }, { kind: 'ghost' });
+  const peekBtn = button('Show it written', () => {
+    if (!writer) return;
+    peeked = true;
+    writer.showCharacter();
+    say('Have a look, then carry on writing.');
+  }, { kind: 'secondary' });
+  const doneBtn = button(chars.length > 1 ? 'Next character' : 'Done', () => finishChar());
+  doneBtn.disabled = true;
+  const controls = h('div.actions.write-actions', undoBtn, clearBtn, peekBtn, doneBtn);
 
   add(el,
     h('p.eyebrow', 'Write it', h('span.mode-tag', traced ? 'Trace' : 'From memory')),
@@ -631,72 +722,38 @@ export function writing(el, item, done) {
     out
   );
 
-  let writer = null;
-  let charIndex = 0;
-  let charData = null;
-  let mistakesHere = 0;
-
-  const say = (text, kind = '') => {
-    status.textContent = text;
-    status.className = `write-status${kind ? ` write-${kind}` : ''}`;
-  };
+  const say = (text) => { status.textContent = text; };
 
   async function startChar() {
     const ch = chars[charIndex];
-    progress.children[charIndex].classList.add('current');
-    mistakesHere = 0;
+    [...progress.children].forEach((c, k) => c.classList.toggle('current', k === charIndex));
+    strokes = [];
+    redraw();
+    doneBtn.disabled = true;
+    if (charIndex === chars.length - 1) doneBtn.textContent = 'Done';
     charData = await loadStrokes(ch);
     target.dataset.char = ch; // for the end-to-end test
-    if (!charData) return fallbackChar(ch);
-    const HW = await hanziWriter();
     target.replaceChildren();
+    writer = null;
+    if (!charData) {
+      peekBtn.hidden = true;
+      return;
+    }
+    peekBtn.hidden = false;
+    const HW = await hanziWriter();
     writer = HW.create(target, ch, {
-      width: size,
-      height: size,
-      padding: 14,
-      showCharacter: false,
-      showOutline: traced,
-      strokeColor: cssVar('--ink', '#2a1d14'),
-      outlineColor: cssVar('--line', '#d9c8a5'),
-      drawingColor: cssVar('--ink', '#2a1d14'),
-      highlightColor: cssVar('--accent', '#b3301e'),
-      drawingWidth: 26,
-      showHintAfterMisses: 3,
-      highlightOnComplete: true,
+      width: size, height: size, padding: pad,
+      showCharacter: false, showOutline: traced,
+      strokeColor: cssVar('--muted', '#74604a'), outlineColor: cssVar('--line', '#dcc69c'),
       charDataLoader: (_c, onLoad) => onLoad(charData),
-    });
-    totals.strokes += charData.strokes.length;
-    writer.quiz({
-      onMistake: (d) => {
-        const slip = orderSlip(d.drawnPath && d.drawnPath.points, charData.medians, d.strokeNum);
-        if (slip && slip.kind === 'later') {
-          totals.orderSlips++;
-          say(`Wrong order: that's stroke ${slip.stroke + 1}. Stroke ${d.strokeNum + 1} comes first.`, 'order');
-          writer.highlightStroke(d.strokeNum);
-                    return;
-        }
-        if (slip && slip.kind === 'again') {
-          say(`You've already drawn that one. Next is stroke ${d.strokeNum + 1}.`, 'order');
-          writer.highlightStroke(d.strokeNum);
-          return;
-        }
-        if (d.isBackwards) {
-          totals.misses++;
-          say('Right stroke, wrong direction. Strokes go top to bottom and left to right.', 'miss');
-          return;
-        }
-        totals.misses++;
-        mistakesHere++;
-        say(d.mistakesOnStroke >= 3 ? 'Follow the highlighted stroke.' : 'Not quite. Try that stroke again.', 'miss');
-      },
-      onCorrectStroke: (d) => {
-        if (d.strokesRemaining) say(`Stroke ${d.strokeNum + 1} of ${d.strokeNum + 1 + d.strokesRemaining}. Good.`);
-      },
-      onComplete: () => finishChar(ch),
     });
   }
 
-  function finishChar(ch) {
+  function finishChar() {
+    const ch = chars[charIndex];
+    const drawn = strokes.map((s) => s.map(toChar));
+    drawnByChar.push({ ch, drawn, data: charData });
+    if (charData) marks.push(markCharacter(drawn, charData.medians));
     const slot = progress.children[charIndex];
     slot.textContent = ch;
     slot.classList.remove('current');
@@ -704,69 +761,96 @@ export function writing(el, item, done) {
     charIndex++;
     if (charIndex < chars.length) {
       say('Next character.');
-      setTimeout(startChar, 650);
-    } else setTimeout(finishWord, 500);
-  }
-
-  function fallbackChar(ch) {
-    // No stroke data for this character: draw it freely, then compare.
-    target.replaceChildren();
-    say('No stroke guide for this character. Draw it, then check.');
-    const pad = drawPad(size);
-    add(target, pad.canvas);
-    const check = button('Check', () => {
-      check.remove();
-      add(target, h('div.write-reveal', { lang: 'zh-HK' }, ch));
-      const rate = selfRate((r) => {
-        rate.remove();
-        if (r !== 'good') totals.misses += 3;
-        finishChar(ch);
-      }, { yes: 'Matched', no: 'Not quite' });
-      add(controls, rate);
-    }, { kind: 'secondary' });
-    add(controls, check);
-  }
-
-  async function showMe() {
-    if (!writer || !charData) return;
-    totals.shown = true;
-    say('Watch the order, then write it over the outline.');
-    writer.cancelQuiz();
-    writer.showOutline();
-    await writer.animateCharacter();
-    writer.hideCharacter();
-    writer.quiz({
-      onMistake: (d) => {
-        const slip = orderSlip(d.drawnPath && d.drawnPath.points, charData.medians, d.strokeNum);
-        say(slip && slip.kind === 'later' ? `Wrong order: stroke ${d.strokeNum + 1} comes first.` : 'Try that stroke again.', slip ? 'order' : 'miss');
-        if (slip) writer.highlightStroke(d.strokeNum);
-      },
-      onComplete: () => finishChar(chars[charIndex]),
-    });
+      startChar();
+    } else finishWord();
   }
 
   function finishWord() {
     controls.remove();
     box.remove();
     status.remove();
-    const result = gradeWriting(totals);
+    progress.remove();
+    const result = marks.length ? gradeMarks(marks, { peeked }) : 'close';
     if (result === 'good') sfx.good();
     else if (result === 'close') sfx.close();
+    const slips = marks.reduce((s, m) => s + m.orderSlips, 0);
+    const shape = marks.reduce((s, m) => s + m.missing.length + m.extra, 0);
+    const back = marks.reduce((s, m) => s + m.backwards, 0);
     const lines = [];
-    if (totals.shown) lines.push('You watched the stroke order this time. It comes back soon.');
-    else if (totals.orderSlips) lines.push(`${totals.orderSlips} stroke${totals.orderSlips > 1 ? 's' : ''} out of order. Order matters, so this one comes back sooner.`);
-    else lines.push('Stroke order right throughout.');
-    if (totals.misses && !totals.shown) lines.push(`${totals.misses} stroke${totals.misses > 1 ? 's' : ''} needed another go.`);
+    if (!marks.length) lines.push('No stroke guide for this word, so only the shape can be compared.');
+    else if (!slips) lines.push('Stroke order right.');
+    else lines.push(`${slips} stroke${slips > 1 ? 's' : ''} out of order (in red). Order matters, so this comes back sooner.`);
+    if (shape) lines.push(`${shape} stroke${shape > 1 ? 's' : ''} didn't match the character: missing, joined or extra.`);
+    if (back) lines.push(`${back} stroke${back > 1 ? 's' : ''} drawn backwards. Strokes go left to right and top to bottom.`);
+    if (peeked) lines.push('You looked at it written this time, so it comes back soon.');
     add(out,
-      h('div.write-done', h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, word.h), word.j ? jyutping(word.j) : null),
       h('p.verdict', { class: `verdict-${result}` }, result === 'good' ? 'Well written.' : result === 'close' ? 'Nearly.' : 'Keep practising this one.'),
       lines.map((l) => h('p.meta', l)),
+      h('div.write-review', drawnByChar.map((c, k) => charReview(c, c.data ? marks[drawnByChar.slice(0, k).filter((x) => x.data).length] : null))),
       context ? h('p.meta', { lang: 'zh-HK' }, item.hanzi) : null,
-      continueButton(() => done(result, { word: word.h, orderSlips: totals.orderSlips, misses: totals.misses, shown: totals.shown }))
+      continueButton(() => done(result, { word: word.h, orderSlips: slips, shape, peeked }))
     );
   }
 
   startChar();
+}
+
+const SVGNS_W = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}, text) {
+  const e = document.createElementNS(SVGNS_W, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/** One character after writing: his strokes (red where out of order) beside the right order. */
+function charReview({ ch, drawn, data }, mark) {
+  const card = h('div.write-char-review');
+  // His version.
+  const mine = svgEl('svg', { viewBox: '0 0 1024 1024', class: 'write-mine', role: 'img', 'aria-label': `Your ${ch}` });
+  if (data) {
+    const g = svgEl('g', { transform: 'scale(1,-1) translate(0,-900)' });
+    data.strokes.forEach((p) => g.appendChild(svgEl('path', { d: p, class: 'ghost' })));
+    mine.appendChild(g);
+  }
+  drawn.forEach((s, i) => {
+    const m = mark && mark.strokes[i];
+    const cls = !m ? 'mine' : m.stroke == null ? 'mine extra' : m.order === 'ok' ? 'mine ok' : 'mine slip';
+    mine.appendChild(svgEl('polyline', { points: s.map(([x, y]) => `${Math.round(x)},${Math.round(900 - y)}`).join(' '), class: cls }));
+    // Number only the strokes that went wrong, so the picture stays readable.
+    if (m && m.order !== 'ok') {
+      const [x, y] = s[0];
+      mine.appendChild(svgEl('text', { x: Math.round(x), y: Math.round(900 - y), class: `num ${cls}` }, String(i + 1)));
+    }
+  });
+  const left = h('figure', mine, h('figcaption', 'Yours'));
+  if (!data) return add(card, left, h('figure', h('div.write-reveal-big', { lang: 'zh-HK' }, ch), h('figcaption', 'The character')));
+  // The right order: numbered strokes, and a button to watch it written.
+  const right = svgEl('svg', { viewBox: '0 0 1024 1024', class: 'write-right', role: 'img', 'aria-label': `${ch} with its strokes numbered` });
+  const g2 = svgEl('g', { transform: 'scale(1,-1) translate(0,-900)' });
+  const slipped = new Set(mark ? mark.strokes.filter((x) => x.order === 'early' || x.order === 'late').map((x) => x.stroke) : []);
+  data.strokes.forEach((p, j) => g2.appendChild(svgEl('path', { d: p, class: slipped.has(j) ? 'stroke slip' : mark && mark.missing.includes(j) ? 'stroke missing' : 'stroke' })));
+  right.appendChild(g2);
+  data.medians.forEach((m, j) => right.appendChild(svgEl('text', { x: m[0][0], y: 900 - m[0][1], class: 'num' }, String(j + 1))));
+  const anim = h('div.write-anim');
+  const watch = button('Watch it written', async () => {
+    const HW = await hanziWriter();
+    anim.replaceChildren();
+    right.style.display = 'none';
+    const w = HW.create(anim, ch, {
+      width: 200, height: 200, padding: 8, showOutline: true, showCharacter: false,
+      strokeColor: cssVar('--ink', '#2b1d12'), outlineColor: cssVar('--line', '#dcc69c'),
+      strokeAnimationSpeed: 0.8, delayBetweenStrokes: 350,
+      charDataLoader: (_c, onLoad) => onLoad(data),
+    });
+    w.animateCharacter();
+  }, { kind: 'ghost' });
+  const slipNotes = mark ? mark.strokes.map((s, i) => (s.order === 'early' || s.order === 'late') ? `Your stroke ${i + 1} is stroke ${s.stroke + 1}.` : null).filter(Boolean) : [];
+  return add(card,
+    h('div.write-pair', left, h('figure', right, anim, h('figcaption', 'Right order'))),
+    slipNotes.length ? h('p.meta.write-slip-note', slipNotes.join(' ')) : null,
+    h('div.actions', watch)
+  );
 }
 
 /** The sentence with the word to write shown as empty boxes. */

@@ -317,6 +317,31 @@ textarea.input { min-height: 0; resize: vertical; }
 .write-status { text-align: center; min-height: 1.5em; margin: 6px 0 0; color: var(--muted); }
 .write-status.write-order { color: var(--bad); font-weight: 700; }
 .write-status.write-miss { color: var(--ink); }
+.write-box .write-canvas { z-index: 2; }
+.read-chars { text-align: center; margin: 18px 0; }
+.read-context { font-size: 1.5rem; }
+.read-word { background: var(--warn-soft); color: var(--accent-deep); border-radius: 4px; padding: 0 2px; }
+.write-actions { flex-wrap: wrap; justify-content: center; }
+.write-review { display: grid; gap: 14px; margin: 12px 0; }
+.write-char-review { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px; background: var(--field); }
+.write-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.write-pair figure { margin: 0; text-align: center; }
+.write-pair figcaption { font-size: 0.85rem; color: var(--muted); }
+.write-pair svg, .write-anim { width: 100%; max-width: 220px; aspect-ratio: 1; margin: 0 auto; display: block; }
+.write-anim:empty { display: none; }
+.write-mine .ghost { fill: var(--paper-deep); }
+.write-mine polyline { fill: none; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
+.write-mine .mine.ok, .write-mine polyline.mine { stroke: var(--ink); }
+.write-mine polyline.slip { stroke: var(--bad); }
+.write-mine polyline.extra { stroke: var(--muted); stroke-dasharray: 30 30; }
+.write-right .stroke { fill: var(--ink); }
+.write-right .stroke.missing { fill: var(--gold); }
+.write-right .stroke.slip { fill: var(--bad); }
+.write-pair .num { font: 700 62px var(--font-body, sans-serif); fill: var(--accent); paint-order: stroke; stroke: var(--field); stroke-width: 18px; }
+.write-mine .num.ok, .write-mine .num.mine { fill: var(--jade); }
+.write-mine .num.slip { fill: var(--bad); }
+.write-reveal-big { font-size: 5rem; line-height: 150px; }
+.write-slip-note { color: var(--bad); }
 .write-reveal { position: absolute; right: 8px; top: 8px; font-size: 3rem; color: var(--jade); }
 .write-done { text-align: center; }
 .mode-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--paper-deep); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
