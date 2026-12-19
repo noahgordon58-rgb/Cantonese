@@ -4,7 +4,7 @@ import { h, button, jyutping, toast, fill, add } from '../ui.js';
 import { state, openTopicIds, saveNativeRow, nativeRow, syncAll, partnersPhrase, decideOrder, fixOrder, learntOn, addHeardCheck, lastHeard } from '../store.js';
 import { dayKey } from '../pod.js';
 import { ordersToCheck } from '../vocab.js';
-import { recordingQueue, INTERFACE_KIND } from '../content.js';
+import { recordingQueue, INTERFACE_KIND, glossKey } from '../content.js';
 import { listenControls } from './exercises.js';
 import { uploadAudio, audioBlob } from '../api.js';
 import * as audio from '../audio.js';
@@ -244,28 +244,29 @@ function wordMeaningsCard() {
   for (const it of state.model.items) {
     if (it.retired || it.own || !open.has(it.topicId)) continue;
     for (const t of it.tiles || []) {
-      if (seen.has(t.h) || !state.model.glossary[t.h]) continue;
-      seen.add(t.h);
-      const r = nativeRow(`g:${t.h}`);
-      if (!r || !(r.approved || r.english_override)) words.push(t);
+      const k = glossKey(state.model.glossary, t);
+      if (seen.has(k) || seen.has(t.h) || !state.model.glossary[k]) continue;
+      seen.add(k);
+      const r = nativeRow(`g:${k}`);
+      if (!r || !(r.approved || r.english_override)) words.push({ ...t, k });
     }
   }
   if (!words.length) return null;
   const ul = h('ul.order-list');
   for (const t of words.slice(0, 15)) {
-    const id = `g:${t.h}`;
+    const id = `g:${t.k}`;
     const li = h('li.order-row');
     const save = async (patch) => {
       try {
         await saveNativeRow({ ...(nativeRow(id) || {}), item_id: id, ...patch });
-        li.replaceChildren(h('p.meta', `Saved: ${t.h} = ${state.model.glossary[t.h]}`));
+        li.replaceChildren(h('p.meta', `Saved: ${t.h} = ${state.model.glossary[t.k]}`));
       } catch (err) {
         console.error(err);
         toast("Couldn't save that. Check your connection and try again.", { kind: 'error' });
       }
     };
     const showFix = () => {
-      const meaning = h('input.input', { value: state.model.glossary[t.h], autocomplete: 'off', 'aria-label': 'Better meaning' });
+      const meaning = h('input.input', { value: state.model.glossary[t.k], autocomplete: 'off', 'aria-label': 'Better meaning' });
       const note = h('input.input', { placeholder: 'Optional note', autocomplete: 'off', 'aria-label': 'Note' });
       li.replaceChildren(
         h('p.order-new', { lang: 'zh-HK' }, t.h, ' ', h('span.meta', t.j)),
@@ -277,7 +278,7 @@ function wordMeaningsCard() {
     };
     add(li,
       h('p.order-new', { lang: 'zh-HK' }, t.h, ' ', h('span.meta', t.j)),
-      h('p', state.model.glossary[t.h]),
+      h('p', state.model.glossary[t.k]),
       h('div.actions.actions-start', button('Right', () => save({ approved: true }), { kind: 'secondary' }), button('Fix', () => showFix(), { kind: 'secondary' }))
     );
     add(ul, li);

@@ -495,6 +495,63 @@ try {
     await page.waitForTimeout(3000);
     check('outbox is sent when back online', db.review_log.length > logBefore, `${logBefore} → ${db.review_log.length}`);
 
+    // Writing (0.8.0): one word at a time, stroke order checked.
+    await page.evaluate(() => (location.hash = '#/practice?mode=skill&skill=reading'));
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('.exercise, .summary', { timeout: 10000 }).catch(() => {});
+      if (await page.locator('.summary').count()) break;
+      const eb = ((await page.locator('.exercise .eyebrow').first().textContent().catch(() => '')) || '').trim();
+      if (eb === 'Read it') {
+        await page.click('.exercise >> text=Show');
+        await page.click('.exercise >> text=I got it');
+      } else if (await page.locator('.exercise >> text=Got it').count()) await page.click('.exercise >> text=Got it');
+      else if (await page.locator('.exercise >> button:has-text("Yes")').count()) await page.click('.exercise >> button:has-text("Yes")');
+      else break;
+      await page.waitForTimeout(250);
+    }
+    await page.evaluate(() => (location.hash = '#/practice?mode=skill&skill=writing'));
+    await page.waitForSelector('.write-target svg', { timeout: 15000 }).catch(() => {});
+    const drawStroke = async (median) => {
+      const box = await page.locator('.write-target svg').first().boundingBox();
+      const pad = 14;
+      const scale = (box.width - 2 * pad) / 1024;
+      const xOff = pad;
+      const yOff = 124 * scale + pad;
+      const pts = median.map(([x, y]) => [box.x + x * scale + xOff, box.y + box.height - yOff - y * scale]);
+      await page.mouse.move(...pts[0]);
+      await page.mouse.down();
+      for (const p of pts.slice(1)) await page.mouse.move(...p, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(120);
+    };
+    let orderFlagged = false;
+    let wroteWord = false;
+    let slots = 0;
+    if (await page.locator('.write-target svg').count()) {
+      slots = await page.locator('.write-slot').count();
+      for (let c = 0; c < slots; c++) {
+        await page.waitForFunction((k) => document.querySelectorAll('.write-slot')[k]?.classList.contains('current') && document.querySelector('.write-target svg'), c, { timeout: 5000 });
+        await page.waitForTimeout(200);
+        const ch = await page.getAttribute('.write-target', 'data-char');
+        const data = await page.evaluate(async (x) => (await fetch(`vendor/hanzi/${encodeURIComponent(x)}.json`)).json(), ch);
+        if (c === 0 && data.medians.length > 1) {
+          await drawStroke(data.medians[data.medians.length - 1]); // last stroke first: wrong order
+          const msg = (await page.textContent('.write-status')) || '';
+          orderFlagged = /Wrong order/.test(msg) && (await page.locator('.write-status.write-order').count()) === 1;
+          await shot(page, '60-writing-wrong-order');
+        }
+        for (const m of data.medians) await drawStroke(m);
+      }
+      await page.waitForSelector('.write-done', { timeout: 8000 }).catch(() => {});
+      wroteWord = (await page.locator('.write-done').count()) === 1;
+      await shot(page, '61-writing-done');
+    }
+    check('writing shows one word at a time, a box per character', slots >= 1 && slots <= 4, `${slots} characters`);
+    check('a stroke drawn out of order is called out as wrong order', orderFlagged);
+    const doneText = wroteWord ? await page.textContent('.result') : '';
+    check('writing a word with an order slip ends as "Nearly" and says so', wroteWord && /Nearly/.test(doneText) && /out of order/.test(doneText), doneText.slice(0, 80));
+    if (wroteWord) await page.click('.exercise >> text=Continue');
+
     // Topics page.
     await page.goto('http://localhost:5173/#/topics');
     await page.waitForSelector('.topic-card');

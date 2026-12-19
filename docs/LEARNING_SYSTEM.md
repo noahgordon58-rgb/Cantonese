@@ -12,7 +12,7 @@ Five skills, each tracked separately per item: **listening, speaking, reading, t
 | Speaking | always | See the English, say it, see your pitch line against hers or the textbook tones, then confirm the sounds | Tones: app. Sounds: self |
 | Reading | you have said it once | See the characters, say it, reveal | Self |
 | Typing | you have said it once | Type it in his spelling from the English (tones not tested here) | App |
-| Writing | you have read it once | Write from memory on a grid, reveal | Self |
+| Writing | you have read it once | One word per card, one character at a time; trace first, then from memory; stroke order checked | App (order slips cap at "close") |
 
 Reading and writing are secondary to speaking and listening, as decided.
 

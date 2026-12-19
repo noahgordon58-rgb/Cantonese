@@ -5,12 +5,14 @@ import { h, button, jyutping, pitchChart, draftBadge, icon, toast, add } from '.
 import * as audio from '../audio.js';
 import * as sfx from '../sfx.js';
 import { audioBlob } from '../api.js';
-import { state, setSoundalike, logUngraded } from '../store.js';
+import { state, stateMap, setSoundalike, logUngraded } from '../store.js';
 import { assessAttempt, assessSyllable, herSyllables } from '../speech.js';
 import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
 import { spell, spellPhrase, checkEasy, diffEasy } from '../spelling.js';
 import { tileBank, checkTiles } from '../formats.js';
 import { labeler } from '../labelview.js';
+import { writingWords, pickWord, orderSlip, gradeWriting } from '../writing.js';
+import { glossKey } from '../content.js';
 
 // ---- Shared pieces -------------------------------------------------------------
 
@@ -554,27 +556,232 @@ export function reading(el, item, done) {
 }
 
 // ---- Writing --------------------------------------------------------------------
+// 0.8.0: one word per card, one character at a time in a big box, with stroke order checked
+// (Hanzi Writer). A stroke drawn out of order is named as such. Characters without stroke data
+// fall back to free drawing with a self-check.
+
+const strokeCache = new Map();
+let HanziWriterLib = null;
+
+async function loadStrokes(ch) {
+  if (strokeCache.has(ch)) return strokeCache.get(ch);
+  const p = fetch(`vendor/hanzi/${encodeURIComponent(ch)}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  strokeCache.set(ch, p);
+  return p;
+}
+
+async function hanziWriter() {
+  if (!HanziWriterLib) HanziWriterLib = (await import('../../vendor/hanzi-writer.js')).default;
+  return HanziWriterLib;
+}
+
+const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
+function gridSvg(size) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('class', 'write-grid');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [x1, y1, x2, y2] of [[0, 0, size, size], [size, 0, 0, size], [size / 2, 0, size / 2, size], [0, size / 2, size, size / 2]]) {
+    const l = document.createElementNS(ns, 'line');
+    Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => l.setAttribute(k, v));
+    svg.appendChild(l);
+  }
+  return svg;
+}
 
 export function writing(el, item, done) {
-  const chars = [...(item.hanzi || '')].filter((c) => /\p{Script=Han}/u.test(c));
-  const size = Math.min(320, window.innerWidth - 48);
+  const st = stateMap().get(`${item.id}|writing`);
+  const reps = st ? st.reps || 0 : 0;
+  const words = writingWords(item, state.model.lexicon);
+  const picked = pickWord(words, reps);
+  if (!picked) return freeWriting(el, item, item.hanzi, done);
+  const { word } = picked;
+  const chars = [...word.h];
+  // First time: trace over the outline. After that: from memory, with a hint after three misses.
+  const traced = !st || !st.reps;
+  const size = Math.min(300, window.innerWidth - 56);
+  const totals = { strokes: 0, misses: 0, orderSlips: 0, shown: false };
+
+  const gloss = state.model.glossary && (state.model.glossary[glossKey(state.model.glossary, word)] || null);
+  const context = words.length > 1 || (item.hanzi && [...item.hanzi].filter((c) => /\p{Script=Han}/u.test(c)).length > chars.length)
+    ? sentenceBlank(item.hanzi, word.h)
+    : null;
+  const progress = h('div.write-progress', { 'aria-hidden': 'true' }, chars.map(() => h('span.write-slot', '')));
+  const status = h('p.write-status', { 'aria-live': 'polite' }, traced ? 'Trace each stroke in order.' : 'Write it from memory, stroke by stroke.');
+  const box = h('div.write-box', { style: { width: `${size}px`, height: `${size}px` } });
+  const target = h('div.write-target');
+  add(box, gridSvg(size), target);
+  const out = h('div.result');
+  const showBtn = button('Show me', () => showMe(), { kind: 'secondary' });
+  const controls = h('div.actions', showBtn);
+
+  add(el,
+    h('p.eyebrow', 'Write it', h('span.mode-tag', traced ? 'Trace' : 'From memory')),
+    h('p.prompt', item.english),
+    context,
+    h('p.write-word', word.j ? jyutping(word.j, { large: true }) : null, gloss ? h('span.meta', ` ${gloss}`) : null),
+    chars.length > 1 ? h('p.meta', `${chars.length} characters, one at a time.`) : null,
+    progress,
+    box,
+    status,
+    controls,
+    out
+  );
+
+  let writer = null;
+  let charIndex = 0;
+  let charData = null;
+  let mistakesHere = 0;
+
+  const say = (text, kind = '') => {
+    status.textContent = text;
+    status.className = `write-status${kind ? ` write-${kind}` : ''}`;
+  };
+
+  async function startChar() {
+    const ch = chars[charIndex];
+    progress.children[charIndex].classList.add('current');
+    mistakesHere = 0;
+    charData = await loadStrokes(ch);
+    target.dataset.char = ch; // for the end-to-end test
+    if (!charData) return fallbackChar(ch);
+    const HW = await hanziWriter();
+    target.replaceChildren();
+    writer = HW.create(target, ch, {
+      width: size,
+      height: size,
+      padding: 14,
+      showCharacter: false,
+      showOutline: traced,
+      strokeColor: cssVar('--ink', '#2a1d14'),
+      outlineColor: cssVar('--line', '#d9c8a5'),
+      drawingColor: cssVar('--ink', '#2a1d14'),
+      highlightColor: cssVar('--accent', '#b3301e'),
+      drawingWidth: 26,
+      showHintAfterMisses: 3,
+      highlightOnComplete: true,
+      charDataLoader: (_c, onLoad) => onLoad(charData),
+    });
+    totals.strokes += charData.strokes.length;
+    writer.quiz({
+      onMistake: (d) => {
+        const slip = orderSlip(d.drawnPath && d.drawnPath.points, charData.medians, d.strokeNum);
+        if (slip && slip.kind === 'later') {
+          totals.orderSlips++;
+          say(`Wrong order: that's stroke ${slip.stroke + 1}. Stroke ${d.strokeNum + 1} comes first.`, 'order');
+          writer.highlightStroke(d.strokeNum);
+                    return;
+        }
+        if (slip && slip.kind === 'again') {
+          say(`You've already drawn that one. Next is stroke ${d.strokeNum + 1}.`, 'order');
+          writer.highlightStroke(d.strokeNum);
+          return;
+        }
+        if (d.isBackwards) {
+          totals.misses++;
+          say('Right stroke, wrong direction. Strokes go top to bottom and left to right.', 'miss');
+          return;
+        }
+        totals.misses++;
+        mistakesHere++;
+        say(d.mistakesOnStroke >= 3 ? 'Follow the highlighted stroke.' : 'Not quite. Try that stroke again.', 'miss');
+      },
+      onCorrectStroke: (d) => {
+        if (d.strokesRemaining) say(`Stroke ${d.strokeNum + 1} of ${d.strokeNum + 1 + d.strokesRemaining}. Good.`);
+      },
+      onComplete: () => finishChar(ch),
+    });
+  }
+
+  function finishChar(ch) {
+    const slot = progress.children[charIndex];
+    slot.textContent = ch;
+    slot.classList.remove('current');
+    slot.classList.add('done');
+    charIndex++;
+    if (charIndex < chars.length) {
+      say('Next character.');
+      setTimeout(startChar, 650);
+    } else setTimeout(finishWord, 500);
+  }
+
+  function fallbackChar(ch) {
+    // No stroke data for this character: draw it freely, then compare.
+    target.replaceChildren();
+    say('No stroke guide for this character. Draw it, then check.');
+    const pad = drawPad(size);
+    add(target, pad.canvas);
+    const check = button('Check', () => {
+      check.remove();
+      add(target, h('div.write-reveal', { lang: 'zh-HK' }, ch));
+      const rate = selfRate((r) => {
+        rate.remove();
+        if (r !== 'good') totals.misses += 3;
+        finishChar(ch);
+      }, { yes: 'Matched', no: 'Not quite' });
+      add(controls, rate);
+    }, { kind: 'secondary' });
+    add(controls, check);
+  }
+
+  async function showMe() {
+    if (!writer || !charData) return;
+    totals.shown = true;
+    say('Watch the order, then write it over the outline.');
+    writer.cancelQuiz();
+    writer.showOutline();
+    await writer.animateCharacter();
+    writer.hideCharacter();
+    writer.quiz({
+      onMistake: (d) => {
+        const slip = orderSlip(d.drawnPath && d.drawnPath.points, charData.medians, d.strokeNum);
+        say(slip && slip.kind === 'later' ? `Wrong order: stroke ${d.strokeNum + 1} comes first.` : 'Try that stroke again.', slip ? 'order' : 'miss');
+        if (slip) writer.highlightStroke(d.strokeNum);
+      },
+      onComplete: () => finishChar(chars[charIndex]),
+    });
+  }
+
+  function finishWord() {
+    controls.remove();
+    box.remove();
+    status.remove();
+    const result = gradeWriting(totals);
+    if (result === 'good') sfx.good();
+    else if (result === 'close') sfx.close();
+    const lines = [];
+    if (totals.shown) lines.push('You watched the stroke order this time. It comes back soon.');
+    else if (totals.orderSlips) lines.push(`${totals.orderSlips} stroke${totals.orderSlips > 1 ? 's' : ''} out of order. Order matters, so this one comes back sooner.`);
+    else lines.push('Stroke order right throughout.');
+    if (totals.misses && !totals.shown) lines.push(`${totals.misses} stroke${totals.misses > 1 ? 's' : ''} needed another go.`);
+    add(out,
+      h('div.write-done', h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, word.h), word.j ? jyutping(word.j) : null),
+      h('p.verdict', { class: `verdict-${result}` }, result === 'good' ? 'Well written.' : result === 'close' ? 'Nearly.' : 'Keep practising this one.'),
+      lines.map((l) => h('p.meta', l)),
+      context ? h('p.meta', { lang: 'zh-HK' }, item.hanzi) : null,
+      continueButton(() => done(result, { word: word.h, orderSlips: totals.orderSlips, misses: totals.misses, shown: totals.shown }))
+    );
+  }
+
+  startChar();
+}
+
+/** The sentence with the word to write shown as empty boxes. */
+function sentenceBlank(hanzi, word) {
+  const at = (hanzi || '').indexOf(word);
+  if (at < 0) return null;
+  return h('p.write-context', { lang: 'zh-HK' },
+    hanzi.slice(0, at),
+    h('span.write-gap', { 'aria-label': 'the word to write' }, [...word].map(() => '□').join('')),
+    hanzi.slice(at + word.length));
+}
+
+function drawPad(size) {
   const canvas = h('canvas.write-canvas', { width: size * 2, height: size * 2, style: { width: `${size}px`, height: `${size}px` }, 'aria-label': 'Writing area' });
   const ctx = canvas.getContext('2d');
-  const drawGrid = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--line').trim() || '#ddd';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([10, 10]);
-    const w = canvas.width;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, w);
-    ctx.moveTo(0, w / 2); ctx.lineTo(w, w / 2);
-    ctx.moveTo(0, 0); ctx.lineTo(w, w);
-    ctx.moveTo(w, 0); ctx.lineTo(0, w);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  };
-  drawGrid();
   let drawing = false;
   const pos = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -583,8 +790,8 @@ export function writing(el, item, done) {
   canvas.addEventListener('pointerdown', (e) => {
     drawing = true;
     canvas.setPointerCapture(e.pointerId);
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#222';
-    ctx.lineWidth = 14;
+    ctx.strokeStyle = cssVar('--ink', '#222');
+    ctx.lineWidth = 16;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -598,24 +805,23 @@ export function writing(el, item, done) {
   const end = () => (drawing = false);
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+  return { canvas, clear: () => ctx.clearRect(0, 0, canvas.width, canvas.height) };
+}
 
+/** Free drawing for a word with no stroke data at all, checked by eye. */
+function freeWriting(el, item, text, done) {
+  const size = Math.min(300, window.innerWidth - 56);
+  const pad = drawPad(size);
   const out = h('div.result');
   const controls = h('div.actions',
-    button('Clear', drawGrid, { kind: 'secondary' }),
+    button('Clear', () => pad.clear(), { kind: 'secondary' }),
     button('Show', () => {
       controls.remove();
-      add(out, h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, item.hanzi), selfRate((r) => done(r), { yes: 'Matched', no: 'Not yet' }));
+      add(out, h('div.hanzi.hanzi-xl', { lang: 'zh-HK' }, text), selfRate((r) => done(r), { yes: 'Matched', no: 'Not yet' }));
     })
   );
-  add(el, 
-    h('p.eyebrow', 'Write it'),
-    h('p.prompt', item.english),
-    item.jyutping ? jyutping(item.jyutping) : null,
-    chars.length > 1 ? h('p.meta', `${chars.length} characters. Write them in order, small enough to fit.`) : null,
-    canvas,
-    controls,
-    out
-  );
+  const box = h('div.write-box', { style: { width: `${size}px`, height: `${size}px` } }, gridSvg(size), pad.canvas);
+  add(el, h('p.eyebrow', 'Write it'), h('p.prompt', item.english), item.jyutping ? jyutping(item.jyutping) : null, box, controls, out);
 }
 
 function shuffle(a) {

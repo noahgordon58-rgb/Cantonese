@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 (19 December 2026)
+
+Noah's requests of 19 Dec: vocab mistakes, and handwriting.
+
+- **Writing is one word at a time**, one character at a time in a big box with a 米 guide grid. A sentence card asks for one of its words (shown as boxes in the sentence, with its sound and meaning) and moves on to the next word on later reviews. Sentence particles are skipped. Your own notebook words are split the same way.
+- **Stroke order is checked**, stroke by stroke (Hanzi Writer 3.7.3, MIT, vendored as `vendor/hanzi-writer.js`). A stroke drawn before its turn is called out: "Wrong order: that's stroke 6. Stroke 1 comes first", with the right stroke flashed. A repeated stroke and a stroke drawn backwards get their own messages. After three misses on one stroke it shows the stroke. "Show me" plays the whole order.
+- **Grading:** first time is tracing over the outline, later from memory. One stroke out of order caps the card at "close" (comes back sooner); two or more, or using "Show me", is "again". Too many misses is "again".
+- **Stroke data for all 650 characters the app uses** in `vendor/hanzi/` (from hanzi-writer-data, Arphic Public Licence). 23 Cantonese-only characters it lacks (佢 咗 哋 喺 嘅 嚟 冇 啲 ...) are built by joining parts of other characters (`tools/strokes/build.py`): stroke order right, shapes approximate. Any character with no data falls back to free drawing and a self-check.
+- **Vocab mistakes fixed.** Sentences were split into words wrongly in 60 places, because Noah's notebook phrases (個鐘, 我諗, 嚟咗, 邊個嘅) were used as words and the split was greedy: 等咗一個鐘頭 was 一|個鐘|頭, 我諗吓 was 我諗|吓, 一齊 was 一|齊, 垃圾 was 垃|圾. Now: fewest words, no orphan characters, notebook phrases not used for splitting, about 80 everyday words added (一齊, 冬天, 埋單, 地鐵站, 快樂 ...). Set phrases (唔好意思, 恭喜發財, 拜拜) are no longer cut up for word-order building. Same rule in the app (`tileSentence`) for her corrected sentences.
+- **Word meanings fixed:** a word with two readings now has its own meaning per reading (呢 ne1 in 你呢? was "this"; 行 hong4 in 做邊行 was "walk"). 得, 到, 啲, 咁, 吓 and 住 now cover their after-a-verb uses. Every word tile has a meaning. Meanings start lower case.
+- Valerie's "Word meanings to check" uses the same per-reading entries.
+- Tests: 91 unit tests (10 new), 77 browser checks (3 new). One browser check ("Today shows what she heard") fails on 0.7.0 too; see KNOWN_ISSUES.
+
 ## 0.7.0 (17 December 2026)
 
 Noah's request: the textbook spelling (Jyutping) slowed him down.

@@ -37,10 +37,20 @@
 - **Labels in Cantonese** use press-and-hold for English. On some Android browsers a long press on a link may still briefly show the browser's own menu.
 - **Listening tiles** need one character per syllable; phrases with English loans or "..." patterns fall back to choice or typing.
 
+## Writing and vocab (0.8.0)
+
+- Stroke order follows the hanzi-writer-data set (Make Me a Hanzi), which uses mainland Chinese stroke order. Hong Kong's standard differs for a small number of characters (for example where a vertical comes before a horizontal). Valerie should flag any she writes differently; there is no in-app way to correct a stroke order yet.
+- 23 Cantonese-only characters (佢 咗 哋 喺 嘅 嚟 冇 啲 喎 㗎 ...) were built from parts of other characters: the stroke order is right but the outline shapes are approximate (the 口 side can look small). 攰 is the roughest.
+- Not tried on a real phone with a finger yet; the stroke matching was tested with drawn medians in the browser test.
+- New characters added to the syllabus need `tools/strokes/build.py` run again, or they fall back to free drawing.
+- Word meanings are still Claude's drafts until Valerie checks them. 好高興識到你 (Nice to meet you) may be better as 好高興認識你: left for her to judge.
+- Noah's notebook has two entries with no characters: "Show" and "Almost" (sound-alike "Zao", possibly 就快 or 就嚟). Ask Noah or Valerie.
+- Browser check "Today shows what she heard, with her note" fails on 0.7.0 as well as 0.8.0; not investigated in this release.
+
 ## Limitations by design (for now)
 
 - "Were the sounds right?" in speaking is self-marked. The app checks tones only.
-- Writing and reading are self-marked; no stroke-order checking.
+- Reading is self-marked. Writing checks each stroke and its order (0.8.0); characters with no stroke data fall back to self-marking.
 - Level tones (1, 3, 6) are compared by shape only until the app has heard five recordings from each voice.
 - Culture notes from the syllabus are not shown yet: each needs her approval and there is no approval screen for them yet.
 - Listening needs her recordings; until then that bar can't move.
