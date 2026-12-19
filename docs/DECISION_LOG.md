@@ -66,3 +66,9 @@ Newest first. "Noah" = owner decision. "Claude" = routine decision made during d
 - **Noah:** Engagement ideas vote (see BRAINSTORM.md).
 - **Noah (16 Dec 2026):** The app looked too dark. New look follows his "warm parchment" reference (red, jade, gold on cream, with dragon, plum blossom, clouds and pagoda artwork). Always light; no dark theme.
 - **Noah (16 Dec 2026):** Wants feedback sounds to make practice more rewarding. Built as soft, short chimes with an off switch; no sound for a miss, nothing that adds pressure (consistent with no streaks or counters).
+
+## 19 Dec 2026: writing one word at a time, stroke order checked (0.8.0)
+- Noah: writing a whole sentence in one box doesn't work; write one word at a time, and say when stroke order is wrong because order matters.
+- Claude's call: one word per card (cycling through a sentence's words on later reviews) rather than every word of the sentence in one card, so a card stays short. Trace first, then from memory. One order slip caps the card at "close", two at "again". Stroke data from hanzi-writer-data (free, offline, no account); mainland stroke order noted as a limitation for Valerie to check.
+- Vocab splitting: fewest words with no orphan characters; notebook phrases no longer used as split words.
+

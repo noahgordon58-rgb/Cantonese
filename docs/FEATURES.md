@@ -24,7 +24,7 @@ Nothing has yet been tried on Noah's Android phone, her iPhone or the real Supab
 | Typing shows exactly which syllable or tone number was wrong (0.3.0) | Built, unit- and browser-tested | |
 | Per-syllable tone feedback: ✓/✗ per syllable with a plain note; tap to hear that part (yours and hers) and retry it alone (0.3.0) | Built, tested on synthetic voices only | Syllable boundaries are estimates; particles not marked; untested on real voices |
 | Reading: see characters, say it, reveal, self-mark | Built | Opens per phrase once you can say it |
-| Writing: draw from memory on a grid, reveal, self-mark | Built | No stroke checking |
+| Writing: one word per card, one character at a time, stroke order checked and wrong order called out (0.8.0) | Built, unit- and browser-tested | Not tried on a real phone; mainland stroke order data |
 | Daily 15: due reviews weighted to weak items, up to 5 new phrases, ends on a win | Built, unit- and browser-tested | |
 | Two-minute mode | Built | Reviews only |
 | Practice by skill or by topic | Built | |

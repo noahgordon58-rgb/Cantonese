@@ -1,7 +1,8 @@
 import json, csv, re, sys
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content import TIERS, TOPICS, TOPIC_ORDER
-from vocab import build_lexicon, tiles_for, order_of, MAX_TILES
+from vocab import build_lexicon, tiles_for, order_of, MAX_TILES, gloss_key, tidy_gloss
+from glossary import GLOSS_BY_READING
 
 # Learning order comes from TOPIC_ORDER; every topic must appear exactly once.
 _by_id = {t["id"]: t for t in TOPICS}
@@ -51,7 +52,7 @@ for it in items_out:
     is_ui = it["topic_id"] == "ui"
     tiles = [] if is_ui else tiles_for(it["hanzi"], it["jyutping"], lex)
     it["tiles"] = tiles if 2 <= len(tiles) <= MAX_TILES else []
-    used_words.update(t["h"] for t in tiles)
+    used_words.update(gloss_key(t["h"], t["j"]) for t in tiles)
     alts = it.pop("_alts", [])
     if alts and not it["tiles"]:
         raise SystemExit(f"{it['id']}: has alternative orders but can't be tiled")
@@ -62,11 +63,17 @@ for it in items_out:
         tl = tiles_for(zh, jp, lex)
         if not 2 <= len(tl) <= MAX_TILES:
             raise SystemExit(f"{it['id']}: example '{zh}' can't be tiled")
-        used_words.update(t["h"] for t in tl)
+        used_words.update(gloss_key(t["h"], t["j"]) for t in tl)
         exs.append({"hanzi": zh, "jyutping": jp, "english": en, "tiles": tl, "orders": [[t["h"] for t in tl]] + [order_of(a, tl) for a in ex_alts]})
     if exs:
         it["examples"] = exs
-glossary = {w: lex[w] for w in sorted(used_words) if lex.get(w)}
+# Keys are the word, or "word|jyutping" where one reading means something else (呢|ne1, 行|hong4).
+def _meaning(k):
+    if "|" in k:
+        h, j = k.split("|")
+        return GLOSS_BY_READING[(h, j)]
+    return lex.get(k)
+glossary = {k: tidy_gloss(_meaning(k)) for k in sorted(used_words) if _meaning(k)}
 
 syllabus = {
     "schema_version": 1,

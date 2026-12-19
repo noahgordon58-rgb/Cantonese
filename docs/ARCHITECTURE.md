@@ -12,7 +12,7 @@ Phone (PWA)                                    Supabase (free plan)
  Cache Storage: app files, her audio
 ```
 
-- **No build step.** ES modules served as static files. Only dependency: `@supabase/supabase-js` 2.120.1, vendored as `vendor/supabase.js` (MIT licence alongside).
+- **No build step.** ES modules served as static files. Only dependency: `@supabase/supabase-js` 2.120.1, vendored as `vendor/supabase.js` (MIT licence alongside). Since 0.8.0 also Hanzi Writer 3.7.3 (`vendor/hanzi-writer.js`, MIT, loaded only when writing) and per-character stroke data in `vendor/hanzi/<char>.json` (Arphic Public Licence, fetched on demand and cached by the service worker), rebuilt with `tools/strokes/build.py`. Writing logic is in `src/writing.js`.
 - **Hosting:** any static host. Planned: GitHub Pages (free). All paths are relative so it works from a sub-folder.
 
 ## Source layout

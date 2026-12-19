@@ -300,6 +300,29 @@ textarea.input { min-height: 0; resize: vertical; }
 .key-you::before { background: var(--you); }
 
 .write-canvas { display: block; margin: 12px auto; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius-sm); touch-action: none; }
+/* Writing (0.8.0): one word, one character at a time, stroke order checked */
+.write-box { position: relative; margin: 12px auto; background: var(--field); border: 2px solid var(--trim); border-radius: var(--radius-sm); touch-action: none; }
+.write-box .write-canvas { position: absolute; inset: 0; margin: 0; border: 0; background: transparent; }
+.write-grid { position: absolute; inset: 0; pointer-events: none; }
+.write-grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 6 6; }
+.write-target { position: absolute; inset: 0; }
+.write-target svg { display: block; }
+.write-context { font-size: 1.5rem; letter-spacing: 0.05em; margin: 4px 0; }
+.write-gap { color: var(--accent); }
+.write-word { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 4px 0 0; }
+.write-progress { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.write-slot { width: 40px; height: 40px; border: 1.5px dashed var(--line); border-radius: 8px; display: grid; place-items: center; font-size: 1.5rem; color: var(--ink); }
+.write-slot.current { border: 2px solid var(--accent); }
+.write-slot.done { border-style: solid; border-color: var(--jade); background: var(--jade-soft); }
+.write-status { text-align: center; min-height: 1.5em; margin: 6px 0 0; color: var(--muted); }
+.write-status.write-order { color: var(--bad); font-weight: 700; }
+.write-status.write-miss { color: var(--ink); }
+.write-reveal { position: absolute; right: 8px; top: 8px; font-size: 3rem; color: var(--jade); }
+.write-done { text-align: center; }
+.mode-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--paper-deep); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
+.verdict-good { color: var(--good); }
+.verdict-close { color: var(--gold); }
+.verdict-again { color: var(--bad); }
 
 .summary h2 { font-size: 1.8rem; }
 .can-now { font: 500 1.15rem/1.45 var(--font-display); border-left: 3px solid var(--jade); padding-left: 12px; }

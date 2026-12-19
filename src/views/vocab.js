@@ -5,6 +5,7 @@
 
 import { h, button, icon, tierBar, fill, add, jyutping as jpView } from '../ui.js';
 import { spellPhrase } from '../spelling.js';
+import { glossKey } from '../content.js';
 import * as sfx from '../sfx.js';
 import * as audio from '../audio.js';
 import { state, stateMap, bestMap, recordAnswer, logOnly, proposeOrder, openTopicIds, skillBars, updateBars, syncAll } from '../store.js';
@@ -168,14 +169,15 @@ export function wordBreakdown(tiles, index, exceptId) {
 }
 
 function showWord(panel, t, index, exceptId) {
-  const gloss = state.model.glossary[t.h];
+  const key = glossKey(state.model.glossary, t);
+  const gloss = state.model.glossary[key];
   const others = (index.get(t.h) || []).filter((o) => o.id !== exceptId);
   const met = mainIntroduced(stateMap());
   const pick = [...others.filter((o) => met.has(o.id)), ...others.filter((o) => !met.has(o.id))].slice(0, 3);
   fill(panel,
     h('p.word-head', h('span.hanzi', { lang: 'zh-HK' }, t.h), ' ', h('span.jp', spellPhrase(t.j))),
     h('p', gloss || (isParticle(t.h) ? 'A sentence particle: it adds tone and feeling rather than meaning.' : 'No short meaning written for this word yet.')),
-    state.model.glossaryNotes && state.model.glossaryNotes[t.h] ? h('p.note.note-her', h('strong', 'Her note: '), state.model.glossaryNotes[t.h]) : null,
+    state.model.glossaryNotes && state.model.glossaryNotes[key] ? h('p.note.note-her', h('strong', 'Her note: '), state.model.glossaryNotes[key]) : null,
     pick.length ? h('div.same-word',
       h('p.meta', 'Same word, other sentences:'),
       h('ul', pick.map((o) => h('li', h('span', { lang: 'zh-HK' }, o.hanzi), ' ', h('span.meta', o.english))))

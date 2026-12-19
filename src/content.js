@@ -209,26 +209,33 @@ export function lexiconOf(syllabus) {
 }
 
 /**
- * Split a sentence into word tiles [{ h, j }] by longest match against the lexicon (the same
- * rule as tools/syllabus/vocab.py). [] if characters and Jyutping syllables don't line up.
+ * Split a sentence into word tiles [{ h, j }]: the fewest tiles, with an extra cost for a single
+ * character the lexicon doesn't know (the same rule as tools/syllabus/vocab.py, 19 Dec 2026).
+ * [] if characters and Jyutping syllables don't line up.
  */
 export function tileSentence(hanzi, jp, lexicon) {
   if (!hanzi || !jp || /[\/…A-Za-z]|\.\.\./.test(hanzi)) return [];
   const chars = [...hanzi].filter((c) => HAN_RE.test(c));
   const syls = jp.toLowerCase().match(/[a-z]+[1-6]/g) || [];
   if (!chars.length || chars.length !== syls.length) return [];
-  const out = [];
-  for (let i = 0; i < chars.length; ) {
+  const best = new Array(chars.length + 1).fill(null);
+  best[chars.length] = { cost: 0, cuts: [] };
+  for (let i = chars.length - 1; i >= 0; i--) {
     for (const n of [4, 3, 2, 1]) {
+      if (i + n > chars.length || !best[i + n]) continue;
       const w = chars.slice(i, i + n).join('');
-      if (i + n <= chars.length && (n === 1 || lexicon.has(w))) {
-        out.push({ h: w, j: syls.slice(i, i + n).join(' ') });
-        i += n;
-        break;
-      }
+      if (n > 1 && !lexicon.has(w)) continue;
+      const cost = 1 + (n === 1 && !lexicon.has(w) ? 2 : 0) + best[i + n].cost;
+      if (!best[i] || cost < best[i].cost) best[i] = { cost, cuts: [[i, n], ...best[i + n].cuts] };
     }
   }
-  return out;
+  return best[0].cuts.map(([i, n]) => ({ h: chars.slice(i, i + n).join(''), j: syls.slice(i, i + n).join(' ') }));
+}
+
+/** A tile's glossary key: "word|jyutping" where that reading has its own meaning (呢|ne1), else the word. */
+export function glossKey(glossary, t) {
+  const k = `${t.h}|${t.j}`;
+  return glossary && Object.prototype.hasOwnProperty.call(glossary, k) ? k : t.h;
 }
 
 /** Skills an item can be practised in right now, given its best stages per skill. */

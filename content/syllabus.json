@@ -2527,12 +2527,8 @@
       ],
       "tiles": [
         {
-          "h": "一",
-          "j": "jat1"
-        },
-        {
-          "h": "齊",
-          "j": "cai4"
+          "h": "一齊",
+          "j": "jat1 cai4"
         },
         {
           "h": "食飯",
@@ -2545,8 +2541,7 @@
       ],
       "orders": [
         [
-          "一",
-          "齊",
+          "一齊",
           "食飯",
           "啦"
         ]
@@ -2874,27 +2869,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "麻",
-          "j": "maa4"
-        },
-        {
-          "h": "麻",
-          "j": "maa4"
-        },
-        {
-          "h": "哋",
-          "j": "dei2"
-        }
-      ],
-      "orders": [
-        [
-          "麻",
-          "麻",
-          "哋"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t01-018",
@@ -3201,19 +3177,14 @@
           "j": "m4 sai2"
         },
         {
-          "h": "客",
-          "j": "haak3"
-        },
-        {
-          "h": "氣",
-          "j": "hei3"
+          "h": "客氣",
+          "j": "haak3 hei3"
         }
       ],
       "orders": [
         [
           "唔使",
-          "客",
-          "氣"
+          "客氣"
         ]
       ]
     },
@@ -3348,27 +3319,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "唔好",
-          "j": "m4 hou2"
-        },
-        {
-          "h": "意",
-          "j": "ji3"
-        },
-        {
-          "h": "思",
-          "j": "si3"
-        }
-      ],
-      "orders": [
-        [
-          "唔好",
-          "意",
-          "思"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t01-027",
@@ -3407,27 +3359,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "唔",
-          "j": "m4"
-        },
-        {
-          "h": "緊",
-          "j": "gan2"
-        },
-        {
-          "h": "要",
-          "j": "jiu3"
-        }
-      ],
-      "orders": [
-        [
-          "唔",
-          "緊",
-          "要"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t01-028",
@@ -3723,22 +3656,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "拜",
-          "j": "baai1"
-        },
-        {
-          "h": "拜",
-          "j": "baai3"
-        }
-      ],
-      "orders": [
-        [
-          "拜",
-          "拜"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t01-034",
@@ -3941,12 +3860,8 @@
       ],
       "tiles": [
         {
-          "h": "小",
-          "j": "siu2"
-        },
-        {
-          "h": "心",
-          "j": "sam1"
+          "h": "小心",
+          "j": "siu2 sam1"
         },
         {
           "h": "啲",
@@ -3959,8 +3874,7 @@
       ],
       "orders": [
         [
-          "小",
-          "心",
+          "小心",
           "啲",
           "呀"
         ]
@@ -4003,22 +3917,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "早",
-          "j": "zou2"
-        },
-        {
-          "h": "唞",
-          "j": "tau2"
-        }
-      ],
-      "orders": [
-        [
-          "早",
-          "唞"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t01-039",
@@ -4057,22 +3957,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "晚",
-          "j": "maan5"
-        },
-        {
-          "h": "安",
-          "j": "on1"
-        }
-      ],
-      "orders": [
-        [
-          "晚",
-          "安"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t02-001",
@@ -4610,22 +4496,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "咩",
-          "j": "me1"
-        },
-        {
-          "h": "話",
-          "j": "waa2"
-        }
-      ],
-      "orders": [
-        [
-          "咩",
-          "話"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t02-012",
@@ -5151,8 +5023,12 @@
       ],
       "tiles": [
         {
-          "h": "我諗",
-          "j": "ngo5 nam2"
+          "h": "我",
+          "j": "ngo5"
+        },
+        {
+          "h": "諗",
+          "j": "nam2"
         },
         {
           "h": "吓",
@@ -5161,7 +5037,8 @@
       ],
       "orders": [
         [
-          "我諗",
+          "我",
+          "諗",
           "吓"
         ]
       ]
@@ -6393,14 +6270,19 @@
           "j": "hai6"
         },
         {
-          "h": "邊個嘅",
-          "j": "bin1 go3 ge3"
+          "h": "邊個",
+          "j": "bin1 go3"
+        },
+        {
+          "h": "嘅",
+          "j": "ge3"
         }
       ],
       "orders": [
         [
           "係",
-          "邊個嘅"
+          "邊個",
+          "嘅"
         ]
       ]
     },
@@ -7139,12 +7021,8 @@
           "j": "hou2"
         },
         {
-          "h": "高",
-          "j": "gou1"
-        },
-        {
-          "h": "興",
-          "j": "hing3"
+          "h": "高興",
+          "j": "gou1 hing3"
         },
         {
           "h": "識",
@@ -7162,8 +7040,7 @@
       "orders": [
         [
           "好",
-          "高",
-          "興",
+          "高興",
           "識",
           "到",
           "你"
@@ -7267,12 +7144,8 @@
           "j": "nei5"
         },
         {
-          "h": "煮",
-          "j": "zyu2"
-        },
-        {
-          "h": "嘢",
-          "j": "je5"
+          "h": "煮嘢",
+          "j": "zyu2 je5"
         },
         {
           "h": "好",
@@ -7286,8 +7159,7 @@
       "orders": [
         [
           "你",
-          "煮",
-          "嘢",
+          "煮嘢",
           "好",
           "好食"
         ]
@@ -7811,12 +7683,8 @@
           "j": "si6 jau4"
         },
         {
-          "h": "過",
-          "j": "gwo3"
-        },
-        {
-          "h": "嚟",
-          "j": "lei4"
+          "h": "過嚟",
+          "j": "gwo3 lei4"
         }
       ],
       "orders": [
@@ -7825,8 +7693,7 @@
           "遞",
           "個",
           "豉油",
-          "過",
-          "嚟"
+          "過嚟"
         ]
       ]
     },
@@ -8281,12 +8148,8 @@
           "j": "nei5"
         },
         {
-          "h": "一",
-          "j": "jat1"
-        },
-        {
-          "h": "齊",
-          "j": "cai4"
+          "h": "一齊",
+          "j": "jat1 cai4"
         },
         {
           "h": "去",
@@ -8298,8 +8161,7 @@
           "我",
           "同",
           "你",
-          "一",
-          "齊",
+          "一齊",
           "去"
         ]
       ]
@@ -8351,15 +8213,20 @@
           "j": "hou2 ci5"
         },
         {
-          "h": "唔開心",
-          "j": "m4 hoi1 sam1"
+          "h": "唔",
+          "j": "m4"
+        },
+        {
+          "h": "開心",
+          "j": "hoi1 sam1"
         }
       ],
       "orders": [
         [
           "佢",
           "好似",
-          "唔開心"
+          "唔",
+          "開心"
         ]
       ]
     },
@@ -8546,12 +8413,8 @@
           "j": "sik6"
         },
         {
-          "h": "蝦",
-          "j": "haa1"
-        },
-        {
-          "h": "餃",
-          "j": "gaau2"
+          "h": "蝦餃",
+          "j": "haa1 gaau2"
         }
       ],
       "orders": [
@@ -8560,8 +8423,7 @@
           "最",
           "鍾意",
           "食",
-          "蝦",
-          "餃"
+          "蝦餃"
         ]
       ]
     },
@@ -11307,8 +11169,27 @@
         "reading",
         "typing"
       ],
-      "tiles": [],
-      "orders": []
+      "tiles": [
+        {
+          "h": "我",
+          "j": "ngo5"
+        },
+        {
+          "h": "愛",
+          "j": "oi3"
+        },
+        {
+          "h": "你",
+          "j": "nei5"
+        }
+      ],
+      "orders": [
+        [
+          "我",
+          "愛",
+          "你"
+        ]
+      ]
     },
     {
       "id": "t06-001",
@@ -12277,8 +12158,12 @@
           "j": "dou1"
         },
         {
-          "h": "嚟咗",
-          "j": "lai4 zo2"
+          "h": "嚟",
+          "j": "lai4"
+        },
+        {
+          "h": "咗",
+          "j": "zo2"
         }
       ],
       "orders": [
@@ -12286,7 +12171,8 @@
           "後尾",
           "佢",
           "都",
-          "嚟咗"
+          "嚟",
+          "咗"
         ]
       ]
     },
@@ -12510,12 +12396,8 @@
           "j": "gam1 nin4"
         },
         {
-          "h": "冬",
-          "j": "dung1"
-        },
-        {
-          "h": "天",
-          "j": "tin1"
+          "h": "冬天",
+          "j": "dung1 tin1"
         },
         {
           "h": "好",
@@ -12529,8 +12411,7 @@
       "orders": [
         [
           "今年",
-          "冬",
-          "天",
+          "冬天",
           "好",
           "凍"
         ]
@@ -12899,12 +12780,12 @@
           "j": "jat1"
         },
         {
-          "h": "個鐘",
-          "j": "go3 zung1"
+          "h": "個",
+          "j": "go3"
         },
         {
-          "h": "頭",
-          "j": "tau4"
+          "h": "鐘頭",
+          "j": "zung1 tau4"
         }
       ],
       "orders": [
@@ -12912,8 +12793,8 @@
           "等",
           "咗",
           "一",
-          "個鐘",
-          "頭"
+          "個",
+          "鐘頭"
         ]
       ]
     },
@@ -13296,12 +13177,8 @@
           "j": "hou2"
         },
         {
-          "h": "好",
-          "j": "hou2"
-        },
-        {
-          "h": "人",
-          "j": "jan4"
+          "h": "好人",
+          "j": "hou2 jan4"
         }
       ],
       "orders": [
@@ -13310,8 +13187,7 @@
           "一路",
           "都",
           "好",
-          "好",
-          "人"
+          "好人"
         ]
       ]
     },
@@ -13544,20 +13420,15 @@
           "j": "hou2"
         },
         {
-          "h": "眼",
-          "j": "ngaan5"
-        },
-        {
-          "h": "瞓",
-          "j": "fan3"
+          "h": "眼瞓",
+          "j": "ngaan5 fan3"
         }
       ],
       "orders": [
         [
           "我",
           "好",
-          "眼",
-          "瞓"
+          "眼瞓"
         ]
       ]
     },
@@ -13604,19 +13475,14 @@
           "j": "ngo5"
         },
         {
-          "h": "肚",
-          "j": "tou5"
-        },
-        {
-          "h": "餓",
-          "j": "ngo6"
+          "h": "肚餓",
+          "j": "tou5 ngo6"
         }
       ],
       "orders": [
         [
           "我",
-          "肚",
-          "餓"
+          "肚餓"
         ]
       ]
     },
@@ -13663,19 +13529,14 @@
           "j": "ngo5"
         },
         {
-          "h": "頸",
-          "j": "geng2"
-        },
-        {
-          "h": "渴",
-          "j": "hot3"
+          "h": "頸渴",
+          "j": "geng2 hot3"
         }
       ],
       "orders": [
         [
           "我",
-          "頸",
-          "渴"
+          "頸渴"
         ]
       ]
     },
@@ -13821,19 +13682,14 @@
           "j": "ngo5"
         },
         {
-          "h": "唔",
-          "j": "m4"
-        },
-        {
-          "h": "舒服",
-          "j": "syu1 fuk6"
+          "h": "唔舒服",
+          "j": "m4 syu1 fuk6"
         }
       ],
       "orders": [
         [
           "我",
-          "唔",
-          "舒服"
+          "唔舒服"
         ]
       ]
     },
@@ -14389,12 +14245,8 @@
           "j": "hou2"
         },
         {
-          "h": "好",
-          "j": "hou2"
-        },
-        {
-          "h": "睇",
-          "j": "tai2"
+          "h": "好睇",
+          "j": "hou2 tai2"
         }
       ],
       "orders": [
@@ -14403,8 +14255,7 @@
           "本",
           "書",
           "好",
-          "好",
-          "睇"
+          "好睇"
         ]
       ]
     },
@@ -15272,12 +15123,8 @@
           "j": "hou2"
         },
         {
-          "h": "好",
-          "j": "hou2"
-        },
-        {
-          "h": "人",
-          "j": "jan4"
+          "h": "好人",
+          "j": "hou2 jan4"
         }
       ],
       "orders": [
@@ -15286,8 +15133,7 @@
           "班",
           "朋友",
           "好",
-          "好",
-          "人"
+          "好人"
         ]
       ]
     },
@@ -19099,12 +18945,8 @@
           "j": "hou2"
         },
         {
-          "h": "抵",
-          "j": "dai2"
-        },
-        {
-          "h": "食",
-          "j": "sik6"
+          "h": "抵食",
+          "j": "dai2 sik6"
         }
       ],
       "orders": [
@@ -19112,8 +18954,7 @@
           "呢",
           "間",
           "好",
-          "抵",
-          "食"
+          "抵食"
         ]
       ]
     },
@@ -20292,8 +20133,12 @@
               "j": "dang2"
             },
             {
-              "h": "我諗",
-              "j": "ngo5 nam2"
+              "h": "我",
+              "j": "ngo5"
+            },
+            {
+              "h": "諗",
+              "j": "nam2"
             },
             {
               "h": "吓",
@@ -20307,7 +20152,8 @@
           "orders": [
             [
               "等",
-              "我諗",
+              "我",
+              "諗",
               "吓",
               "先"
             ]
@@ -20655,20 +20501,26 @@
               "j": "cam4 jat6"
             },
             {
-              "h": "嚟咗",
-              "j": "lai4 zo2"
+              "h": "嚟",
+              "j": "lai4"
+            },
+            {
+              "h": "咗",
+              "j": "zo2"
             }
           ],
           "orders": [
             [
               "佢",
               "尋日",
-              "嚟咗"
+              "嚟",
+              "咗"
             ],
             [
               "尋日",
               "佢",
-              "嚟咗"
+              "嚟",
+              "咗"
             ]
           ]
         }
@@ -21909,12 +21761,8 @@
           "j": "gei2 dim2"
         },
         {
-          "h": "放",
-          "j": "fong3"
-        },
-        {
-          "h": "工",
-          "j": "gung1"
+          "h": "放工",
+          "j": "fong3 gung1"
         },
         {
           "h": "呀",
@@ -21925,8 +21773,7 @@
         [
           "你",
           "幾點",
-          "放",
-          "工",
+          "放工",
           "呀"
         ]
       ]
@@ -22146,20 +21993,15 @@
           "j": "lei4"
         },
         {
-          "h": "洗",
-          "j": "sai2"
-        },
-        {
-          "h": "碗",
-          "j": "wun2"
+          "h": "洗碗",
+          "j": "sai2 wun2"
         }
       ],
       "orders": [
         [
           "我",
           "嚟",
-          "洗",
-          "碗"
+          "洗碗"
         ]
       ]
     },
@@ -22274,12 +22116,12 @@
           "j": "dak1"
         },
         {
-          "h": "唔得",
-          "j": "m4 dak1"
+          "h": "唔",
+          "j": "m4"
         },
         {
-          "h": "閒",
-          "j": "haan4"
+          "h": "得閒",
+          "j": "dak1 haan4"
         },
         {
           "h": "呀",
@@ -22290,8 +22132,8 @@
         [
           "你",
           "得",
-          "唔得",
-          "閒",
+          "唔",
+          "得閒",
           "呀"
         ]
       ]
@@ -22335,12 +22177,8 @@
       ],
       "tiles": [
         {
-          "h": "一",
-          "j": "jat1"
-        },
-        {
-          "h": "齊",
-          "j": "cai4"
+          "h": "一齊",
+          "j": "jat1 cai4"
         },
         {
           "h": "去",
@@ -22353,8 +22191,7 @@
       ],
       "orders": [
         [
-          "一",
-          "齊",
+          "一齊",
           "去",
           "啦"
         ]
@@ -22640,12 +22477,8 @@
       ],
       "tiles": [
         {
-          "h": "改",
-          "j": "goi2"
-        },
-        {
-          "h": "日",
-          "j": "jat6"
+          "h": "改日",
+          "j": "goi2 jat6"
         },
         {
           "h": "啦",
@@ -22654,8 +22487,7 @@
       ],
       "orders": [
         [
-          "改",
-          "日",
+          "改日",
           "啦"
         ]
       ]
@@ -22824,12 +22656,8 @@
           "j": "go3"
         },
         {
-          "h": "餐",
-          "j": "caan1"
-        },
-        {
-          "h": "牌",
-          "j": "paai2"
+          "h": "餐牌",
+          "j": "caan1 paai2"
         },
         {
           "h": "我",
@@ -22841,8 +22669,7 @@
           "唔該",
           "俾",
           "個",
-          "餐",
-          "牌",
+          "餐牌",
           "我"
         ]
       ]
@@ -23109,19 +22936,14 @@
           "j": "m4 goi1"
         },
         {
-          "h": "埋",
-          "j": "maai4"
-        },
-        {
-          "h": "單",
-          "j": "daan1"
+          "h": "埋單",
+          "j": "maai4 daan1"
         }
       ],
       "orders": [
         [
           "唔該",
-          "埋",
-          "單"
+          "埋單"
         ]
       ]
     },
@@ -23327,16 +23149,8 @@
       ],
       "tiles": [
         {
-          "h": "地",
-          "j": "dei6"
-        },
-        {
-          "h": "鐵",
-          "j": "tit3"
-        },
-        {
-          "h": "站",
-          "j": "zaam6"
+          "h": "地鐵站",
+          "j": "dei6 tit3 zaam6"
         },
         {
           "h": "喺",
@@ -23353,9 +23167,7 @@
       ],
       "orders": [
         [
-          "地",
-          "鐵",
-          "站",
+          "地鐵站",
           "喺",
           "邊度",
           "呀"
@@ -23481,12 +23293,8 @@
       ],
       "tiles": [
         {
-          "h": "行",
-          "j": "haang4"
-        },
-        {
-          "h": "路",
-          "j": "lou6"
+          "h": "行路",
+          "j": "haang4 lou6"
         },
         {
           "h": "去",
@@ -23495,8 +23303,7 @@
       ],
       "orders": [
         [
-          "行",
-          "路",
+          "行路",
           "去"
         ]
       ]
@@ -23757,12 +23564,8 @@
           "j": "jau5 mou5"
         },
         {
-          "h": "細",
-          "j": "sai3"
-        },
-        {
-          "h": "碼",
-          "j": "maa5"
+          "h": "細碼",
+          "j": "sai3 maa5"
         },
         {
           "h": "呀",
@@ -23772,8 +23575,7 @@
       "orders": [
         [
           "有冇",
-          "細",
-          "碼",
+          "細碼",
           "呀"
         ]
       ]
@@ -23829,12 +23631,8 @@
           "j": "ho2 ji5"
         },
         {
-          "h": "碌",
-          "j": "luk1"
-        },
-        {
-          "h": "卡",
-          "j": "kaat1"
+          "h": "碌卡",
+          "j": "luk1 kaat1"
         },
         {
           "h": "呀",
@@ -23846,8 +23644,7 @@
           "可",
           "唔",
           "可以",
-          "碌",
-          "卡",
+          "碌卡",
           "呀"
         ]
       ]
@@ -24152,19 +23949,14 @@
           "j": "hou2"
         },
         {
-          "h": "潮",
-          "j": "ciu4"
-        },
-        {
-          "h": "濕",
-          "j": "sap1"
+          "h": "潮濕",
+          "j": "ciu4 sap1"
         }
       ],
       "orders": [
         [
           "好",
-          "潮",
-          "濕"
+          "潮濕"
         ]
       ]
     },
@@ -25073,19 +24865,14 @@
           "j": "dou2"
         },
         {
-          "h": "垃",
-          "j": "laap6"
-        },
-        {
-          "h": "圾",
-          "j": "saap3"
+          "h": "垃圾",
+          "j": "laap6 saap3"
         }
       ],
       "orders": [
         [
           "倒",
-          "垃",
-          "圾"
+          "垃圾"
         ]
       ]
     },
@@ -25357,20 +25144,15 @@
           "j": "jau5"
         },
         {
-          "h": "禮",
-          "j": "lai5"
-        },
-        {
-          "h": "貌",
-          "j": "maau6"
+          "h": "禮貌",
+          "j": "lai5 maau6"
         }
       ],
       "orders": [
         [
           "好",
           "有",
-          "禮",
-          "貌"
+          "禮貌"
         ]
       ]
     },
@@ -25800,22 +25582,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "開",
-          "j": "hoi1"
-        },
-        {
-          "h": "會",
-          "j": "wui2"
-        }
-      ],
-      "orders": [
-        [
-          "開",
-          "會"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t21-004",
@@ -25854,22 +25622,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "加",
-          "j": "gaa1"
-        },
-        {
-          "h": "班",
-          "j": "baan1"
-        }
-      ],
-      "orders": [
-        [
-          "加",
-          "班"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t22-001",
@@ -25910,28 +25664,18 @@
       ],
       "tiles": [
         {
-          "h": "新",
-          "j": "san1"
+          "h": "新年",
+          "j": "san1 nin4"
         },
         {
-          "h": "年",
-          "j": "nin4"
-        },
-        {
-          "h": "快",
-          "j": "faai3"
-        },
-        {
-          "h": "樂",
-          "j": "lok6"
+          "h": "快樂",
+          "j": "faai3 lok6"
         }
       ],
       "orders": [
         [
-          "新",
-          "年",
-          "快",
-          "樂"
+          "新年",
+          "快樂"
         ]
       ]
     },
@@ -25972,32 +25716,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "恭",
-          "j": "gung1"
-        },
-        {
-          "h": "喜",
-          "j": "hei2"
-        },
-        {
-          "h": "發",
-          "j": "faat3"
-        },
-        {
-          "h": "財",
-          "j": "coi4"
-        }
-      ],
-      "orders": [
-        [
-          "恭",
-          "喜",
-          "發",
-          "財"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t22-003",
@@ -26038,28 +25758,18 @@
       ],
       "tiles": [
         {
-          "h": "身",
-          "j": "san1"
+          "h": "身體",
+          "j": "san1 tai2"
         },
         {
-          "h": "體",
-          "j": "tai2"
-        },
-        {
-          "h": "健",
-          "j": "gin6"
-        },
-        {
-          "h": "康",
-          "j": "hong1"
+          "h": "健康",
+          "j": "gin6 hong1"
         }
       ],
       "orders": [
         [
-          "身",
-          "體",
-          "健",
-          "康"
+          "身體",
+          "健康"
         ]
       ]
     },
@@ -26142,33 +25852,18 @@
       ],
       "tiles": [
         {
-          "h": "中",
-          "j": "zung1"
+          "h": "中秋節",
+          "j": "zung1 cau1 zit3"
         },
         {
-          "h": "秋",
-          "j": "cau1"
-        },
-        {
-          "h": "節",
-          "j": "zit3"
-        },
-        {
-          "h": "快",
-          "j": "faai3"
-        },
-        {
-          "h": "樂",
-          "j": "lok6"
+          "h": "快樂",
+          "j": "faai3 lok6"
         }
       ],
       "orders": [
         [
-          "中",
-          "秋",
-          "節",
-          "快",
-          "樂"
+          "中秋節",
+          "快樂"
         ]
       ]
     },
@@ -26251,28 +25946,18 @@
       ],
       "tiles": [
         {
-          "h": "生",
-          "j": "saang1"
+          "h": "生日",
+          "j": "saang1 jat6"
         },
         {
-          "h": "日",
-          "j": "jat6"
-        },
-        {
-          "h": "快",
-          "j": "faai3"
-        },
-        {
-          "h": "樂",
-          "j": "lok6"
+          "h": "快樂",
+          "j": "faai3 lok6"
         }
       ],
       "orders": [
         [
-          "生",
-          "日",
-          "快",
-          "樂"
+          "生日",
+          "快樂"
         ]
       ]
     },
@@ -26313,8 +25998,22 @@
         "reading",
         "typing"
       ],
-      "tiles": [],
-      "orders": []
+      "tiles": [
+        {
+          "h": "斟",
+          "j": "zam1"
+        },
+        {
+          "h": "茶",
+          "j": "caa4"
+        }
+      ],
+      "orders": [
+        [
+          "斟",
+          "茶"
+        ]
+      ]
     },
     {
       "id": "t23-002",
@@ -26359,19 +26058,14 @@
           "j": "ceng2"
         },
         {
-          "h": "飲",
-          "j": "jam2"
-        },
-        {
-          "h": "茶",
-          "j": "caa4"
+          "h": "飲茶",
+          "j": "jam2 caa4"
         }
       ],
       "orders": [
         [
           "請",
-          "飲",
-          "茶"
+          "飲茶"
         ]
       ]
     },
@@ -26412,22 +26106,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "擺",
-          "j": "baai2"
-        },
-        {
-          "h": "酒",
-          "j": "zau2"
-        }
-      ],
-      "orders": [
-        [
-          "擺",
-          "酒"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t23-004",
@@ -26472,19 +26152,14 @@
           "j": "gwo3"
         },
         {
-          "h": "大",
-          "j": "daai6"
-        },
-        {
-          "h": "禮",
-          "j": "lai5"
+          "h": "大禮",
+          "j": "daai6 lai5"
         }
       ],
       "orders": [
         [
           "過",
-          "大",
-          "禮"
+          "大禮"
         ]
       ]
     },
@@ -26525,32 +26200,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "百",
-          "j": "baak3"
-        },
-        {
-          "h": "年",
-          "j": "nin4"
-        },
-        {
-          "h": "好",
-          "j": "hou2"
-        },
-        {
-          "h": "合",
-          "j": "hap6"
-        }
-      ],
-      "orders": [
-        [
-          "百",
-          "年",
-          "好",
-          "合"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t24-001",
@@ -26639,20 +26290,20 @@
           "j": "gam1 jat6"
         },
         {
-          "h": "唔得",
-          "j": "m4 dak1"
+          "h": "唔",
+          "j": "m4"
         },
         {
-          "h": "閒",
-          "j": "haan4"
+          "h": "得閒",
+          "j": "dak1 haan4"
         }
       ],
       "orders": [
         [
           "我",
           "今日",
-          "唔得",
-          "閒"
+          "唔",
+          "得閒"
         ]
       ]
     },
@@ -27298,12 +26949,8 @@
       ],
       "tiles": [
         {
-          "h": "辛",
-          "j": "san1"
-        },
-        {
-          "h": "苦",
-          "j": "fu2"
+          "h": "辛苦",
+          "j": "san1 fu2"
         },
         {
           "h": "晒",
@@ -27312,8 +26959,7 @@
       ],
       "orders": [
         [
-          "辛",
-          "苦",
+          "辛苦",
           "晒"
         ]
       ]
@@ -27679,19 +27325,14 @@
           "j": "hoi1"
         },
         {
-          "h": "戶",
-          "j": "wu6"
-        },
-        {
-          "h": "口",
-          "j": "hau2"
+          "h": "戶口",
+          "j": "wu6 hau2"
         }
       ],
       "orders": [
         [
           "開",
-          "戶",
-          "口"
+          "戶口"
         ]
       ]
     },
@@ -28014,22 +27655,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "好",
-          "j": "hou2"
-        },
-        {
-          "h": "睇",
-          "j": "tai2"
-        }
-      ],
-      "orders": [
-        [
-          "好",
-          "睇"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t31-003",
@@ -28274,19 +27901,14 @@
           "j": "sik6"
         },
         {
-          "h": "檸",
-          "j": "ning4"
-        },
-        {
-          "h": "檬",
-          "j": "mung1"
+          "h": "檸檬",
+          "j": "ning4 mung1"
         }
       ],
       "orders": [
         [
           "食",
-          "檸",
-          "檬"
+          "檸檬"
         ]
       ]
     },
@@ -28503,20 +28125,12 @@
       ],
       "tiles": [
         {
-          "h": "潮",
-          "j": "ciu4"
+          "h": "潮州",
+          "j": "ciu4 zau1"
         },
         {
-          "h": "州",
-          "j": "zau1"
-        },
-        {
-          "h": "音",
-          "j": "jam1"
-        },
-        {
-          "h": "樂",
-          "j": "ngok6"
+          "h": "音樂",
+          "j": "jam1 ngok6"
         },
         {
           "h": "自己",
@@ -28533,10 +28147,8 @@
       ],
       "orders": [
         [
-          "潮",
-          "州",
-          "音",
-          "樂",
+          "潮州",
+          "音樂",
           "自己",
           "顧",
           "自己"
@@ -28674,32 +28286,8 @@
         "reading",
         "typing"
       ],
-      "tiles": [
-        {
-          "h": "節",
-          "j": "zit3"
-        },
-        {
-          "h": "哀",
-          "j": "oi1"
-        },
-        {
-          "h": "順",
-          "j": "seon6"
-        },
-        {
-          "h": "變",
-          "j": "bin3"
-        }
-      ],
-      "orders": [
-        [
-          "節",
-          "哀",
-          "順",
-          "變"
-        ]
-      ]
+      "tiles": [],
+      "orders": []
     },
     {
       "id": "t37-001",
@@ -30426,31 +30014,39 @@
   "glossary": {
     "㗎": "(explains, asserts)",
     "一": "one",
-    "一塊蛋糕": "A slice of cake",
+    "一塊蛋糕": "a slice of cake",
     "一定": "definitely",
-    "一對鞋": "A pair of shoes",
+    "一對鞋": "a pair of shoes",
     "一樣": "the same",
     "一百": "100",
     "一路": "all along",
-    "一陣": "in a moment",
+    "一陣": "a moment, a while",
+    "一齊": "together",
+    "七": "seven",
+    "三": "three",
     "上次": "last time",
+    "下": "next; down",
     "下次": "next time",
     "不過": "but",
+    "中秋節": "Mid-Autumn Festival",
     "之後": "after",
     "乖": "well behaved",
     "乜": "what",
     "乜嘢": "what",
+    "九": "nine",
     "事": "matter, thing",
+    "二": "two",
+    "五": "five",
     "亦都": "also",
     "人": "person, people",
-    "人工": "Salary",
+    "人工": "salary",
     "今年": "this year",
     "今日": "today",
     "今晚": "tonight",
     "今次": "this time",
     "仔": "son, boy",
     "以前": "before, in the past",
-    "以為": "wrongly thought",
+    "以為": "thought (wrongly)",
     "仲": "still; even more",
     "件": "(counting word: clothes)",
     "份": "(counting word: jobs, portions)",
@@ -30459,7 +30055,7 @@
     "伯父": "uncle (polite)",
     "估": "guess, reckon",
     "位": "(counting word: people, polite)",
-    "住": "live; (keeps on)",
+    "住": "live; (after a verb) keeps on",
     "你": "you",
     "你哋": "you (plural)",
     "佢": "he, she, it",
@@ -30469,31 +30065,42 @@
     "係唔係": "is it or not",
     "俾": "give; let",
     "個": "(counting word: most things)",
-    "個鐘": "Hour",
+    "倒": "pour, tip out",
     "借": "borrow, lend",
+    "假": "time off, holiday",
+    "偈": "(in 傾偈) a chat",
     "做": "do, make",
     "停": "stop",
+    "健康": "healthy",
     "傻瓜": "silly thing",
-    "傻豬": "Silly (affectionate)",
+    "傻豬": "silly (affectionate)",
     "傾": "chat",
     "先": "first",
     "先至": "only then",
     "入嚟": "come in",
     "全部": "all",
     "兩": "two",
-    "八號風球": "Typhoon signal no. 8",
+    "八": "eight",
+    "八號風球": "typhoon signal no. 8",
     "八達通": "Octopus card",
+    "六": "six",
     "冇": "not have; there isn't",
+    "再": "again",
+    "冬天": "winter",
     "冷氣": "air-con",
     "凍": "cold",
-    "凍檸茶": "Iced lemon tea",
+    "凍檸茶": "iced lemon tea",
     "出去": "go out",
     "出名": "famous",
     "出嚟": "come out",
     "分鐘": "minute",
-    "利是": "Red packet (lai see)",
-    "到": "arrive; reach",
+    "利是": "red packet (lai see)",
+    "到": "arrive; (after a verb) manage to",
     "前面": "in front, ahead",
+    "剪": "cut",
+    "劇": "drama series",
+    "加": "add",
+    "加班": "work overtime",
     "勁": "great, powerful",
     "十": "ten",
     "半": "half",
@@ -30504,37 +30111,44 @@
     "另外": "also, besides",
     "只係": "only, just",
     "叫": "call, order",
+    "可": "(in 可唔可以) can",
     "可以": "can, may",
+    "叻": "clever, good at",
     "各位": "everyone (formal)",
     "同": "and, with",
-    "吓": "(a bit)",
+    "名": "name",
+    "吓": "(after a verb) a bit, have a go",
     "吖": "(friendly suggestion)",
     "呀": "(softens a question or remark)",
     "呢": "this",
+    "呢|ne1": "(and what about ...?)",
     "呢個": "this one",
-    "咁": "so (very)",
+    "咁": "so; like that",
     "咋": "(only)",
     "咖啡": "coffee",
     "咗": "(done: past action)",
     "咩": "what",
-    "哈囉": "Hi / hello (casual)",
+    "咩話": "what? pardon?",
+    "哈囉": "hi / hello (casual)",
     "哥哥": "older brother",
     "唔": "not",
     "唔使": "no need",
     "唔係": "isn't, no",
     "唔同": "different",
     "唔好": "don't",
+    "唔好意思": "sorry, excuse me",
     "唔得": "not OK",
+    "唔緊要": "it doesn't matter",
+    "唔舒服": "unwell",
     "唔記得": "forget",
     "唔該": "please, thanks",
     "唔通": "could it be that",
-    "唔開心": "Sad",
     "問題": "problem, question",
     "啦": "(urges, suggests)",
     "啩": "(I guess)",
     "啫": "(only; it's no big deal)",
     "啱": "right, correct",
-    "啲": "some; the (plural)",
+    "啲": "some; the (plural); (after a describing word) a bit more",
     "喇": "(something has changed)",
     "喎": "(oh, I notice)",
     "喺": "at, in; to be at",
@@ -30544,42 +30158,54 @@
     "嗰": "that",
     "嗰陣時": "back then",
     "嘅": "'s; (states a fact)",
+    "嘅|ge2": "(asks why, puzzled)",
     "嘈": "noisy",
     "嘛": "(it's obvious)",
     "嘢": "thing, stuff",
     "噉": "so, then; like that",
     "噉樣": "like that, that way",
     "嚟": "come",
-    "嚟咗": "Came",
     "囉": "(obviously, as I said)",
+    "四": "four",
+    "地鐵站": "MTR station",
     "坐": "sit",
     "坐低": "sit down",
-    "埋": "as well, too; close",
+    "垃圾": "rubbish",
+    "埋單": "pay the bill",
     "執屋": "tidy up",
     "壞": "broken, bad",
+    "多": "more; many",
     "多數": "mostly",
     "多謝": "thank you",
     "夜晚": "evening, night",
     "夠": "enough",
     "大家": "everyone",
+    "大禮": "betrothal gifts",
     "太": "too",
+    "夾": "pick up (with chopsticks)",
     "奇怪": "strange",
     "套": "(counting word: films, sets)",
     "奶茶": "milk tea",
     "好": "very; good",
+    "好人": "a good, kind person",
     "好似": "seems, like",
     "好味": "tasty",
     "好多": "a lot, many",
     "好玩": "fun",
+    "好睇": "good to watch, good-looking",
     "好食": "tasty",
     "始終": "after all, in the end",
+    "嬲": "angry",
     "學": "learn",
+    "完": "finish",
     "完全": "completely",
+    "客氣": "polite, formal",
     "容易": "easy",
     "將來": "in future",
     "尋日": "yesterday",
     "尋晚": "last night",
     "對唔住": "sorry",
+    "小心": "careful",
     "少少": "a little",
     "屋": "house, flat",
     "屋企": "home",
@@ -30587,6 +30213,7 @@
     "工": "job",
     "差唔多": "almost, about",
     "巴士": "bus",
+    "帶": "bring, take",
     "幫": "help",
     "平": "cheap",
     "平時": "usually",
@@ -30600,25 +30227,31 @@
     "張": "(counting word: flat things)",
     "影": "take (a photo)",
     "後尾": "later, in the end",
-    "得": "OK; can",
+    "得": "oK; can; (after a verb) how it's done",
     "得意": "cute",
+    "得閒": "free, not busy",
     "忙": "busy",
     "快": "fast",
+    "快樂": "happy",
+    "恭喜發財": "wishing you prosperity",
     "悶": "bored, boring",
     "想": "want, would like",
+    "愛": "love",
     "慘": "terrible, poor thing",
     "慢": "slow",
     "慢慢": "slowly",
-    "我": "I, me",
+    "我": "i, me",
     "我哋": "we, us",
-    "我愛你": "I love you",
-    "我諗": "I think (logically)",
     "戲": "film",
+    "戶口": "bank account",
     "打": "hit; make (a call)",
     "打風": "a typhoon hits",
-    "抵": "good value",
+    "抵食": "good value (food)",
+    "抽": "draw, take",
     "拎住": "hold",
-    "按金": "Deposit",
+    "拜拜": "bye",
+    "按金": "deposit",
+    "掛": "hang",
     "掛住": "miss (someone)",
     "掣": "button, switch",
     "換衫": "get changed",
@@ -30628,22 +30261,30 @@
     "搵": "look for, find",
     "撳": "press",
     "擔心": "worry",
+    "擺酒": "hold a banquet",
     "支": "(counting word: pens)",
     "攰": "tired",
+    "收": "receive",
+    "改日": "another day",
     "放": "put",
+    "放工": "finish work",
     "教": "teach",
     "散步": "go for a walk",
-    "斟茶": "Pour tea",
+    "斟": "pour",
     "新": "new",
-    "新聞": "The news",
+    "新年": "New Year",
+    "新聞": "the news",
     "新鮮": "fresh",
     "方便": "convenient",
     "早": "early",
+    "早唞": "good night",
     "早晨": "good morning",
     "明": "understand",
     "星期六": "Saturday",
     "晏晝": "afternoon",
     "晒": "all (of it)",
+    "晚安": "good night",
+    "晾": "hang out to dry",
     "暫時": "for now",
     "更加": "even more",
     "書": "book",
@@ -30651,7 +30292,7 @@
     "最後": "finally, the last",
     "最近": "recently",
     "會": "will; can",
-    "月餅": "Mooncake",
+    "月餅": "mooncake",
     "有": "to have; there is",
     "有冇": "is there; have you",
     "有啲": "a bit; some",
@@ -30671,46 +30312,64 @@
     "梗係": "of course",
     "條": "(counting word: long things)",
     "業主": "landlord",
+    "樓": "flat, building",
+    "檸檬": "lemon",
     "次": "time, occasion",
     "正": "great",
+    "歲": "years old",
+    "比": "than; compared with",
     "比較": "rather, comparatively",
     "水": "water",
     "水果": "fruit",
     "污糟": "dirty",
+    "沖": "rinse, pour",
     "沖涼": "shower",
-    "洗": "wash",
     "洗手": "wash hands",
+    "洗碗": "do the washing up",
     "洗衫": "do the laundry",
+    "涼": "(in 沖涼) a shower",
     "淨係": "only",
     "清楚": "clear",
+    "湯": "soup",
+    "潮州": "Chiu Chow",
+    "潮濕": "humid",
     "澳門": "Macau",
     "無聊": "boring",
     "然後": "then, after that",
     "煩": "annoying",
     "煮": "cook",
+    "煮嘢": "cook",
     "煮飯": "cook",
     "熟": "familiar, close; cooked",
     "熱": "hot",
     "特別": "especially; special",
     "犀利": "amazing",
     "班": "(counting word: groups)",
+    "理": "pay attention to",
+    "生日": "birthday",
     "用": "use",
     "留": "keep, save",
     "當然": "of course",
     "病": "ill",
     "痛": "hurt",
     "瘦": "thin",
-    "發燒": "Have a fever",
+    "發燒": "have a fever",
     "發覺": "notice",
+    "百年好合": "a lifetime of happiness together",
     "的士": "taxi",
     "相": "photo",
+    "真": "true, real",
     "真係": "really",
+    "眼瞓": "sleepy",
     "睇": "look, watch, read",
     "瞓": "sleep",
     "知": "know (a fact)",
     "短": "short",
+    "碌卡": "pay by card",
     "碗": "bowl",
     "禮拜": "week",
+    "禮貌": "manners",
+    "租": "rent",
     "種": "kind, type",
     "究竟": "actually (in questions)",
     "突然間": "suddenly",
@@ -30721,29 +30380,39 @@
     "等埋": "wait for (too)",
     "等陣": "in a moment",
     "算": "count; forget it",
+    "節哀順變": "my condolences",
     "粒": "(counting word: small round things)",
     "糖": "sweet, sugar",
     "紙": "paper",
     "細個": "as a child, young",
+    "細碼": "small size",
     "緊": "(-ing: in progress)",
     "總之": "anyway, in short",
     "老細": "boss",
     "而且": "and also",
     "而家": "now",
+    "耐": "long (time)",
     "聽": "listen, hear",
     "聽日": "tomorrow",
+    "肚餓": "hungry",
     "肥": "fat",
     "自己": "yourself, oneself",
     "舊": "old (things)",
     "舊年": "last year",
-    "舒服": "comfortable, well",
     "英國": "the UK",
+    "茶": "tea",
+    "落": "get off, go down",
     "落雨": "rain / it's raining",
+    "藥": "medicine",
     "蚊": "dollars",
+    "蝦餃": "har gow (prawn dumplings)",
     "行": "walk",
-    "街市": "Wet market",
+    "行|hong4": "line of work, trade",
+    "行路": "walk (on foot)",
+    "街市": "wet market",
     "衫": "clothes, top",
-    "衰鬼": "Rascal / you rogue (playful)",
+    "衰鬼": "rascal / you rogue (playful)",
+    "袋": "bag",
     "要": "want, need",
     "覆": "reply",
     "見": "see, meet",
@@ -30759,7 +30428,7 @@
     "識": "know (how)",
     "讀": "read aloud, study",
     "變": "change, become",
-    "豉油": "Soy sauce",
+    "豉油": "soy sauce",
     "貓": "cat",
     "貴": "expensive",
     "買": "buy",
@@ -30770,15 +30439,20 @@
     "越嚟越": "more and more",
     "跟住": "next, then",
     "身份證": "Hong Kong ID card",
+    "身體": "body, health",
     "車": "car",
+    "辛苦": "hard, tiring",
     "辣": "spicy",
-    "返": "go back, return",
+    "返": "go back, return; (after a verb) back",
     "返去": "go back",
     "返嚟": "come back",
     "返工": "go to work",
     "送": "give (as a gift)",
     "通常": "usually",
     "過": "(have ever); past",
+    "過嚟": "come over",
+    "遞": "pass, hand over",
+    "遮": "umbrella",
     "遲": "late",
     "遲啲": "later",
     "邊": "which",
@@ -30790,33 +30464,45 @@
     "都": "also, all; even",
     "醫生": "doctor",
     "錢": "money",
+    "鍾": "(in 鍾唔鍾意) like it or not",
     "鍾意": "like",
     "鎖匙": "keys",
+    "鐘頭": "hour",
     "長": "long",
     "門口": "doorway",
+    "開": "open; turn on",
     "開心": "happy",
+    "開會": "have a meeting",
     "開頭": "at first",
     "間": "(counting word: buildings, rooms)",
     "隨便": "whatever, as you like",
     "隻": "(counting word: animals)",
     "難": "hard",
+    "電": "electricity; battery",
     "電腦": "computer",
     "電話": "phone",
     "靚": "pretty, good-looking",
     "靜": "quiet",
+    "音樂": "music",
     "頭先": "just now",
-    "頭痛": "Headache",
+    "頭痛": "headache",
     "頭髮": "hair",
+    "頸渴": "thirsty",
+    "顧": "look after",
     "食": "eat",
     "食飯": "eat, have a meal",
     "飯": "rice; meal",
     "飲": "drink",
+    "飲茶": "drink tea; yum cha",
     "飽": "full (after eating)",
     "餐廳": "restaurant",
+    "餐牌": "menu",
     "餸": "dishes (with rice)",
     "香港": "Hong Kong",
     "高": "tall",
+    "高興": "glad",
     "魚": "fish",
+    "麻麻哋": "so-so",
     "點": "o'clock; how",
     "點樣": "how",
     "點解": "why"
