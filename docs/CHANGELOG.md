@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.1 (19 December 2026)
+
+Noah's follow-up on 0.8.0.
+
+- **Writing is free again, marked afterwards.** You write the whole character without interruptions (Undo and Clear are there), then tap Done. Only then does it mark the order. You see your strokes next to the right order, with numbered strokes. Strokes you wrote out of order show in red on both, with a line like "Your stroke 1 is stroke 17". "Watch it written" plays the right order. Strokes that are missing, joined or extra, and strokes drawn backwards, are noted too.
+- **"Show it written"** shows the whole character in the box at any time. The word then comes back soon.
+- Grading is the same as 0.8.0: one stroke out of order caps the word at "close", two or more at "again", looking first is "again". Marking logic is `markCharacter` in `src/writing.js`.
+- **Reading is reading characters.** Only the characters show until you tap Check. Then you see the sound, the meaning, the phrase with the word highlighted, and her recording.
+- **Reading starts with single words.** A phrase's reading card shows one of its words (moving through them) until its reading stage reaches 3. After that it shows the whole sentence. In Reading and Writing practice, phrases that haven't been practised yet come shortest first.
+- Tests: 95 unit tests, 79 browser checks (one still fails on main too: "Today shows what she heard").
+
 ## 0.8.0 (19 December 2026)
 
 Noah's requests of 19 Dec: vocab mistakes, and handwriting.

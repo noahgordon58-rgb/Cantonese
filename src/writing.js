@@ -114,3 +114,91 @@ export function gradeWriting({ strokes = 1, misses = 0, orderSlips = 0, shown = 
   if (orderSlips === 1 || misses > Math.max(1, strokes * 0.15)) return 'close';
   return 'good';
 }
+
+// ---- Marking a freely written character (0.8.1) --------------------------------------
+// Noah, 19 Dec: let him write the whole character without interruption, then mark the order
+// and show how it should have been done.
+
+/** Longest increasing run (not necessarily contiguous) of values: their positions. */
+function lisPositions(vals) {
+  const n = vals.length;
+  const len = new Array(n).fill(1);
+  const prev = new Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < i; k++) if (vals[k] < vals[i] && len[k] + 1 > len[i]) { len[i] = len[k] + 1; prev[i] = k; }
+  }
+  let end = -1;
+  for (let i = 0; i < n; i++) if (end < 0 || len[i] > len[end]) end = i;
+  const keep = new Set();
+  for (let i = end; i >= 0; i = prev[i]) keep.add(i);
+  return keep;
+}
+
+/**
+ * Compare the strokes he drew with the character's strokes.
+ * drawn: array of strokes, each an array of [x, y] in character coordinates (Hanzi Writer's:
+ * 0..1024 across, y up from -124 to 900). medians: the character's stroke medians.
+ * Returns {
+ *   strokes: per drawn stroke { stroke: index it matched or null, order: 'ok'|'early'|'late'|null, backwards },
+ *   missing: indices of the character's strokes he didn't draw,
+ *   orderSlips: drawn strokes out of order, extra: drawn strokes that matched nothing }.
+ */
+export function markCharacter(drawn, medians, { threshold = 230 } = {}) {
+  const pairs = [];
+  drawn.forEach((d, i) => {
+    if (!d || d.length < 2) return;
+    medians.forEach((m, j) => pairs.push({ i, j, dist: strokeDistance(d, m) }));
+  });
+  pairs.sort((a, b) => a.dist - b.dist);
+  const byDrawn = new Map();
+  const used = new Set();
+  for (const p of pairs) {
+    if (p.dist > threshold || byDrawn.has(p.i) || used.has(p.j)) continue;
+    byDrawn.set(p.i, p.j);
+    used.add(p.j);
+  }
+  const matchedIdx = drawn.map((_, i) => i).filter((i) => byDrawn.has(i));
+  const keep = lisPositions(matchedIdx.map((i) => byDrawn.get(i)));
+  const inOrder = new Set(matchedIdx.filter((_, k) => keep.has(k)));
+  const strokes = drawn.map((d, i) => {
+    if (!byDrawn.has(i)) return { stroke: null, order: null, backwards: false };
+    const j = byDrawn.get(i);
+    const m = medians[j];
+    const fwd = strokeDistanceOneWay(d, m);
+    const back = strokeDistanceOneWay(d, [...m].reverse());
+    let order = 'ok';
+    if (!inOrder.has(i)) {
+      // Drawn before strokes that should come first, or after ones that should come later.
+      const earlierDrawnLater = matchedIdx.some((k) => k > i && byDrawn.get(k) < j);
+      order = earlierDrawnLater ? 'early' : 'late';
+    }
+    return { stroke: j, order, backwards: back + 40 < fwd };
+  });
+  const missing = medians.map((_, j) => j).filter((j) => !used.has(j));
+  return {
+    strokes,
+    missing,
+    orderSlips: strokes.filter((s) => s.order === 'early' || s.order === 'late').length,
+    extra: strokes.filter((s) => s.stroke == null).length,
+    backwards: strokes.filter((s) => s.backwards).length,
+  };
+}
+
+function strokeDistanceOneWay(drawn, median) {
+  const a = resample(drawn);
+  const b = resample(median);
+  if (!a.length || !b.length) return Infinity;
+  return a.reduce((s, p, k) => s + Math.hypot(p[0] - b[k][0], p[1] - b[k][1]), 0) / a.length;
+}
+
+/**
+ * Grade a word from its characters' marks. Order matters most: one stroke out of order caps the
+ * word at 'close', two or more is 'again'. A shape it can't recognise (strokes missing or extra)
+ * or looking at the written character first is 'again'.
+ */
+export function gradeMarks(marks, { peeked = false } = {}) {
+  const strokes = marks.reduce((s, m) => s + m.strokes.length + m.missing.length, 0) || 1;
+  const slips = marks.reduce((s, m) => s + m.orderSlips, 0);
+  const wrongShape = marks.reduce((s, m) => s + m.missing.length + m.extra, 0);
+  return gradeWriting({ strokes, orderSlips: slips, misses: wrongShape, shown: peeked });
+}

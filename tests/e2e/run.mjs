@@ -402,12 +402,11 @@ try {
         await page.fill('.input-jp', 'zou2 san4');
         await page.click('text=Check');
         await page.click('text=Continue');
-      } else if (eyebrow === 'Read it') {
-        await page.click('text=Show');
-        await page.click('text=I got it');
-      } else if (eyebrow === 'Write it') {
-        await page.click('text=Show');
-        await page.click('text=Matched');
+      } else if (eyebrow.startsWith('Read it')) {
+        await page.click('.exercise >> button:has-text("Check")');
+        await page.click('text=I read it');
+      } else if (eyebrow.startsWith('Write it')) {
+        await page.click('[aria-label="End session"]');
       } else {
         await page.click('text=Continue').catch(() => {});
       }
@@ -496,14 +495,21 @@ try {
     check('outbox is sent when back online', db.review_log.length > logBefore, `${logBefore} → ${db.review_log.length}`);
 
     // Writing (0.8.0): one word at a time, stroke order checked.
+    let readShot = false;
+    let readCharsOnly = false;
     await page.evaluate(() => (location.hash = '#/practice?mode=skill&skill=reading'));
     for (let i = 0; i < 8; i++) {
       await page.waitForSelector('.exercise, .summary', { timeout: 10000 }).catch(() => {});
       if (await page.locator('.summary').count()) break;
       const eb = ((await page.locator('.exercise .eyebrow').first().textContent().catch(() => '')) || '').trim();
-      if (eb === 'Read it') {
-        await page.click('.exercise >> text=Show');
-        await page.click('.exercise >> text=I got it');
+      if (eb.startsWith('Read it')) {
+        if (!readShot) {
+          readCharsOnly = /Word/.test(eb) && !(await page.locator('.exercise .jp').count()) && !(await page.locator('.exercise .english').count());
+          await shot(page, '62-reading-word');
+        }
+        await page.click('.exercise >> button:has-text("Check")');
+        if (!readShot) { await shot(page, '63-reading-checked'); readShot = true; }
+        await page.click('.exercise >> text=I read it');
       } else if (await page.locator('.exercise >> text=Got it').count()) await page.click('.exercise >> text=Got it');
       else if (await page.locator('.exercise >> button:has-text("Yes")').count()) await page.click('.exercise >> button:has-text("Yes")');
       else break;
@@ -518,6 +524,7 @@ try {
       const xOff = pad;
       const yOff = 124 * scale + pad;
       const pts = median.map(([x, y]) => [box.x + x * scale + xOff, box.y + box.height - yOff - y * scale]);
+      // The drawing layer sits over the guide.
       await page.mouse.move(...pts[0]);
       await page.mouse.down();
       for (const p of pts.slice(1)) await page.mouse.move(...p, { steps: 4 });
@@ -527,6 +534,7 @@ try {
     let orderFlagged = false;
     let wroteWord = false;
     let slots = 0;
+    let quietWhileWriting = true;
     if (await page.locator('.write-target svg').count()) {
       slots = await page.locator('.write-slot').count();
       for (let c = 0; c < slots; c++) {
@@ -534,22 +542,30 @@ try {
         await page.waitForTimeout(200);
         const ch = await page.getAttribute('.write-target', 'data-char');
         const data = await page.evaluate(async (x) => (await fetch(`vendor/hanzi/${encodeURIComponent(x)}.json`)).json(), ch);
-        if (c === 0 && data.medians.length > 1) {
-          await drawStroke(data.medians[data.medians.length - 1]); // last stroke first: wrong order
-          const msg = (await page.textContent('.write-status')) || '';
-          orderFlagged = /Wrong order/.test(msg) && (await page.locator('.write-status.write-order').count()) === 1;
-          await shot(page, '60-writing-wrong-order');
+        const order = data.medians.map((_, k) => k);
+        if (c === 0 && order.length > 1) order.unshift(order.pop()); // last stroke first: wrong order
+        for (const k of order) await drawStroke(data.medians[k]);
+        if (c === 0) {
+          quietWhileWriting = /marked when you finish|in the order you think/.test((await page.textContent('.write-status')) || '') && !(await page.locator('.write-review').count());
+          await shot(page, '60-writing-free');
         }
-        for (const m of data.medians) await drawStroke(m);
+        await page.click(c === slots - 1 ? '.exercise >> button:has-text("Done")' : '.exercise >> button:has-text("Next character")');
       }
-      await page.waitForSelector('.write-done', { timeout: 8000 }).catch(() => {});
-      wroteWord = (await page.locator('.write-done').count()) === 1;
-      await shot(page, '61-writing-done');
+      await page.waitForSelector('.write-review', { timeout: 8000 }).catch(() => {});
+      wroteWord = (await page.locator('.write-review').count()) === 1;
+      orderFlagged = (await page.locator('.write-mine polyline.slip').count()) === 1;
+      await shot(page, '61-writing-marked');
+      if (await page.locator('.exercise >> text=Watch it written').count()) {
+        await page.locator('.exercise >> text=Watch it written').first().click();
+        await page.waitForTimeout(1500);
+      }
     }
     check('writing shows one word at a time, a box per character', slots >= 1 && slots <= 4, `${slots} characters`);
-    check('a stroke drawn out of order is called out as wrong order', orderFlagged);
+    check('nothing interrupts while writing; order is marked afterwards', quietWhileWriting);
+    check('the stroke written out of order is shown in red afterwards', orderFlagged);
     const doneText = wroteWord ? await page.textContent('.result') : '';
-    check('writing a word with an order slip ends as "Nearly" and says so', wroteWord && /Nearly/.test(doneText) && /out of order/.test(doneText), doneText.slice(0, 80));
+    check('a word with an order slip ends as "Nearly", says so and shows the right order', wroteWord && /Nearly/.test(doneText) && /out of order/.test(doneText) && /Right order/.test(doneText), doneText.slice(0, 80));
+    check('reading shows only the characters of one word until checked', readCharsOnly);
     if (wroteWord) await page.click('.exercise >> text=Continue');
 
     // Topics page.
