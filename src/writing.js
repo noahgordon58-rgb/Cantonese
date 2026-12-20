@@ -202,3 +202,32 @@ export function gradeMarks(marks, { peeked = false } = {}) {
   const wrongShape = marks.reduce((s, m) => s + m.missing.length + m.extra, 0);
   return gradeWriting({ strokes, orderSlips: slips, misses: wrongShape, shown: peeked });
 }
+
+// ---- Reading multiple choice (0.8.2, Noah 20 Dec) ------------------------------------------
+
+/** Reading cards take turns: pick the meaning from four, then read it aloud and check yourself. */
+export function readingFormat(reps = 0) {
+  return reps % 2 === 0 ? 'choice' : 'aloud';
+}
+
+/**
+ * Three wrong meanings to go with the right one: distinct, never the same as the answer, from
+ * the pool (meanings of words or phrases he has met first, then any). Order of the pool is kept
+ * apart from the random pick, so the caller decides what counts as "met".
+ */
+export function meaningChoices(answer, metPool, anyPool = [], n = 3, rand = Math.random) {
+  const norm = (x) => String(x || '').trim().toLowerCase();
+  const seen = new Set([norm(answer)]);
+  const out = [];
+  for (const pool of [metPool, anyPool]) {
+    const left = pool.filter((x) => x && !seen.has(norm(x)));
+    while (out.length < n && left.length) {
+      const k = Math.floor(rand() * left.length);
+      const pick = left.splice(k, 1)[0];
+      if (seen.has(norm(pick))) continue;
+      seen.add(norm(pick));
+      out.push(pick);
+    }
+  }
+  return out;
+}

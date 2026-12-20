@@ -497,6 +497,8 @@ try {
     // Writing (0.8.0): one word at a time, stroke order checked.
     let readShot = false;
     let readCharsOnly = false;
+    let readChoice = false;
+    let outlineToggles = false;
     await page.evaluate(() => (location.hash = '#/practice?mode=skill&skill=reading'));
     for (let i = 0; i < 8; i++) {
       await page.waitForSelector('.exercise, .summary', { timeout: 10000 }).catch(() => {});
@@ -507,9 +509,16 @@ try {
           readCharsOnly = /Word/.test(eb) && !(await page.locator('.exercise .jp').count()) && !(await page.locator('.exercise .english').count());
           await shot(page, '62-reading-word');
         }
-        await page.click('.exercise >> button:has-text("Check")');
-        if (!readShot) { await shot(page, '63-reading-checked'); readShot = true; }
-        await page.click('.exercise >> text=I read it');
+        if (await page.locator('.exercise .option').count()) {
+          readChoice = true;
+          await page.locator('.exercise .option').first().click();
+          if (!readShot) { await shot(page, '63-reading-choice'); readShot = true; }
+          await page.click('.exercise >> text=Continue');
+        } else {
+          await page.click('.exercise >> button:has-text("Check")');
+          if (!readShot) { await shot(page, '63-reading-checked'); readShot = true; }
+          await page.click('.exercise >> text=I read it');
+        }
       } else if (await page.locator('.exercise >> text=Got it').count()) await page.click('.exercise >> text=Got it');
       else if (await page.locator('.exercise >> button:has-text("Yes")').count()) await page.click('.exercise >> button:has-text("Yes")');
       else break;
@@ -542,6 +551,11 @@ try {
         await page.waitForTimeout(200);
         const ch = await page.getAttribute('.write-target', 'data-char');
         const data = await page.evaluate(async (x) => (await fetch(`vendor/hanzi/${encodeURIComponent(x)}.json`)).json(), ch);
+        if (c === 0 && (await page.locator('.exercise >> button:has-text("Hide outline")').count())) {
+          await page.click('.exercise >> button:has-text("Hide outline")');
+          outlineToggles = (await page.locator('.exercise >> button:has-text("Show outline")').count()) === 1 && /From memory/.test(await page.textContent('.mode-tag'));
+          await page.click('.exercise >> button:has-text("Show outline")');
+        }
         const order = data.medians.map((_, k) => k);
         if (c === 0 && order.length > 1) order.unshift(order.pop()); // last stroke first: wrong order
         for (const k of order) await drawStroke(data.medians[k]);
@@ -566,6 +580,8 @@ try {
     const doneText = wroteWord ? await page.textContent('.result') : '';
     check('a word with an order slip ends as "Nearly", says so and shows the right order', wroteWord && /Nearly/.test(doneText) && /out of order/.test(doneText) && /Right order/.test(doneText), doneText.slice(0, 80));
     check('reading shows only the characters of one word until checked', readCharsOnly);
+    check('reading can be multiple choice', readChoice);
+    check('the writing outline can be hidden and shown again', outlineToggles);
     if (wroteWord) await page.click('.exercise >> text=Continue');
 
     // Topics page.
@@ -618,6 +634,11 @@ try {
     // Listening formats: make her four phrases mature, then practise listening.
     const uid = USERS['noah@example.com'].id;
     await page.waitForTimeout(3000); // let any sync finish, so it can't overwrite the change
+    // ...and wait until nothing is left to send (more practice earlier in the run means more to sync).
+    await page.waitForFunction((u) => {
+      const o = JSON.parse(localStorage.getItem(`cz:v1:${u}:outbox`) || '{}');
+      return !Object.keys(o.progress || {}).filter((k) => !k.endsWith('|vocab')).length && !(o.log || []).length;
+    }, uid, { timeout: 20000 }).catch(() => {});
     await page.evaluate(({ uid }) => {
       const key = `cz:v1:${uid}:progress`;
       const p = JSON.parse(localStorage.getItem(key));
