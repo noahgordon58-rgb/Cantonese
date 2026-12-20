@@ -11,7 +11,7 @@ import { checkTyped, parseJyutping, TONE_NAMES } from '../tones.js';
 import { spell, spellPhrase, checkEasy, diffEasy } from '../spelling.js';
 import { tileBank, checkTiles } from '../formats.js';
 import { labeler } from '../labelview.js';
-import { writingWords, pickWord, markCharacter, gradeMarks } from '../writing.js';
+import { writingWords, pickWord, markCharacter, gradeMarks, readingFormat, meaningChoices } from '../writing.js';
 import { glossKey } from '../content.js';
 
 // ---- Shared pieces -------------------------------------------------------------
@@ -553,31 +553,73 @@ export const READ_SENTENCE_STAGE = 3;
 
 export function reading(el, item, done) {
   const st = stateMap().get(`${item.id}|reading`);
+  const reps = st ? st.reps || 0 : 0;
   const words = writingWords(item, state.model.lexicon);
-    const wordMode = words.length > 1 && (!st || (st.stage || 0) < READ_SENTENCE_STAGE);
-  const picked = wordMode ? pickWord(words, st ? st.reps || 0 : 0).word : null;
+  const wordMode = words.length > 1 && (!st || (st.stage || 0) < READ_SENTENCE_STAGE);
+  const picked = wordMode ? pickWord(words, reps).word : null;
   const shown = picked ? picked.h : item.hanzi;
   const isWord = !!picked || words.length <= 1;
+  const glossary = state.model.glossary || {};
+  const meaning = picked ? glossary[glossKey(glossary, picked)] || null : item.english;
+  // 0.8.2: every other time, pick the meaning from four (needs a meaning to test).
+  const format = meaning ? readingFormat(reps) : 'aloud';
   const out = h('div.result');
-  const show = button('Check', () => {
-    show.remove();
-    const gloss = picked && state.model.glossary ? state.model.glossary[glossKey(state.model.glossary, picked)] : null;
-    add(out,
-      picked
-        ? h('div.face',
-          picked.j ? jyutping(picked.j, { large: true }) : null,
-          h('p.english', gloss || item.english),
-          h('p.meta', 'In the phrase:'),
-          h('p.read-context', { lang: 'zh-HK' }, highlightWord(item.hanzi, picked.h)),
-          item.jyutping ? jyutping(item.jyutping) : null,
-          h('p.meta', item.english))
-        : itemFace(item, { showHanzi: false }),
-      listenControls(item, { autoplay: !picked }),
-      selfRate((r) => done(r, { word: picked ? picked.h : null }), { yes: 'I read it', no: 'Not yet' }));
-  });
+
+  const answerFace = () => picked
+    ? h('div.face',
+      picked.j ? jyutping(picked.j, { large: true }) : null,
+      h('p.english', meaning || item.english),
+      h('p.meta', 'In the phrase:'),
+      h('p.read-context', { lang: 'zh-HK' }, highlightWord(item.hanzi, picked.h)),
+      item.jyutping ? jyutping(item.jyutping) : null,
+      h('p.meta', item.english))
+    : itemFace(item, { showHanzi: false });
+
   add(el,
     h('p.eyebrow', 'Read it', h('span.mode-tag', isWord ? 'Word' : 'Sentence')),
-    h('div.hanzi.hanzi-xl.read-chars', { lang: 'zh-HK' }, shown),
+    h('div.hanzi.hanzi-xl.read-chars', { lang: 'zh-HK' }, shown));
+
+  if (format === 'choice') {
+    const met = new Set([...stateMap().keys()].map((k) => k.split('|')[0]));
+    const metItems = state.model.items.filter((i) => met.has(i.id) && i.id !== item.id && i.hanzi);
+    let metPool;
+    let anyPool;
+    if (picked) {
+      const tileMeanings = (its) => its.flatMap((i) => (i.tiles || []).filter((t) => t.h !== picked.h).map((t) => glossary[glossKey(glossary, t)]));
+      metPool = tileMeanings(metItems).filter((m) => m && !m.startsWith('('));
+      anyPool = Object.values(glossary).filter((m) => m && !m.startsWith('('));
+    } else {
+      metPool = metItems.map((i) => i.english);
+      anyPool = state.model.items.filter((i) => i.id !== item.id && i.english).map((i) => i.english);
+    }
+    const options = shuffle([meaning, ...meaningChoices(meaning, metPool, anyPool)]);
+    let answered = false;
+    const list = h('div.options');
+    for (const opt of options) {
+      add(list, h('button.option', {
+        type: 'button',
+        onclick: (e) => {
+          if (answered) return;
+          answered = true;
+          const right = opt === meaning;
+          if (right) sfx.good();
+          e.currentTarget.classList.add(right ? 'right' : 'wrong');
+          list.querySelectorAll('.option').forEach((b, n) => options[n] === meaning && b.classList.add('right'));
+          add(out, answerFace(), listenControls(item, { autoplay: !picked }),
+            h('div.actions', continueButton(() => done(right ? 'good' : 'again', { format: 'choice', word: picked ? picked.h : null }))));
+        },
+      }, opt));
+    }
+    add(el, h('p.prompt-small', 'What does it mean?'), list, out);
+    return;
+  }
+
+  const show = button('Check', () => {
+    show.remove();
+    add(out, answerFace(), listenControls(item, { autoplay: !picked }),
+      selfRate((r) => done(r, { format: 'aloud', word: picked ? picked.h : null }), { yes: 'I read it', no: 'Not yet' }));
+  });
+  add(el,
     h('p.meta', isWord ? 'Say it out loud and think what it means.' : 'Read the whole sentence out loud and think what it means.'),
     h('div.actions', show),
     out);
@@ -705,12 +747,25 @@ export function writing(el, item, done) {
     writer.showCharacter();
     say('Have a look, then carry on writing.');
   }, { kind: 'secondary' });
+  // The outline: on at first (trace), off from memory. Either way it can be switched (Noah, 20 Dec):
+  // hide it to test yourself from fresh memory. Switching it on in a from-memory card counts as a look.
+  let outlineOn = traced;
+  const modeTag = h('span.mode-tag', traced ? 'Trace' : 'From memory');
+  const outlineBtn = button(traced ? 'Hide outline' : 'Show outline', () => setOutline(!outlineOn), { kind: 'secondary' });
+  function setOutline(on) {
+    outlineOn = on;
+    outlineBtn.textContent = on ? 'Hide outline' : 'Show outline';
+    modeTag.textContent = on ? 'Trace' : 'From memory';
+    if (on && !traced) peeked = true;
+    if (writer) (on ? writer.showOutline() : writer.hideOutline());
+    say(on ? 'Write over the outline, in the order you think is right.' : 'Write it from memory. The order is marked when you finish.');
+  }
   const doneBtn = button(chars.length > 1 ? 'Next character' : 'Done', () => finishChar());
   doneBtn.disabled = true;
-  const controls = h('div.actions.write-actions', undoBtn, clearBtn, peekBtn, doneBtn);
+  const controls = h('div.actions.write-actions', undoBtn, clearBtn, outlineBtn, peekBtn, doneBtn);
 
   add(el,
-    h('p.eyebrow', 'Write it', h('span.mode-tag', traced ? 'Trace' : 'From memory')),
+    h('p.eyebrow', 'Write it', modeTag),
     h('p.prompt', item.english),
     context,
     h('p.write-word', word.j ? jyutping(word.j, { large: true }) : null, gloss ? h('span.meta', ` ${gloss}`) : null),
@@ -737,13 +792,15 @@ export function writing(el, item, done) {
     writer = null;
     if (!charData) {
       peekBtn.hidden = true;
+      outlineBtn.hidden = true;
       return;
     }
     peekBtn.hidden = false;
+    outlineBtn.hidden = false;
     const HW = await hanziWriter();
     writer = HW.create(target, ch, {
       width: size, height: size, padding: pad,
-      showCharacter: false, showOutline: traced,
+      showCharacter: false, showOutline: outlineOn,
       strokeColor: cssVar('--muted', '#74604a'), outlineColor: cssVar('--line', '#dcc69c'),
       charDataLoader: (_c, onLoad) => onLoad(charData),
     });
@@ -782,7 +839,7 @@ export function writing(el, item, done) {
     else lines.push(`${slips} stroke${slips > 1 ? 's' : ''} out of order (in red). Order matters, so this comes back sooner.`);
     if (shape) lines.push(`${shape} stroke${shape > 1 ? 's' : ''} didn't match the character: missing, joined or extra.`);
     if (back) lines.push(`${back} stroke${back > 1 ? 's' : ''} drawn backwards. Strokes go left to right and top to bottom.`);
-    if (peeked) lines.push('You looked at it written this time, so it comes back soon.');
+    if (peeked) lines.push(traced ? 'You looked at it written this time, so it comes back soon.' : 'You looked at the outline or the character this time, so it comes back soon.');
     add(out,
       h('p.verdict', { class: `verdict-${result}` }, result === 'good' ? 'Well written.' : result === 'close' ? 'Nearly.' : 'Keep practising this one.'),
       lines.map((l) => h('p.meta', l)),

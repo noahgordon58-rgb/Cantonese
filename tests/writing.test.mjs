@@ -113,3 +113,19 @@ test('free writing: a stroke drawn backwards is noticed', () => {
   assert.equal(m.backwards, 1);
   assert.equal(m.orderSlips, 0);
 });
+
+import { readingFormat, meaningChoices } from '../src/writing.js';
+
+test('reading takes turns: multiple choice, then read aloud', () => {
+  assert.equal(readingFormat(0), 'choice');
+  assert.equal(readingFormat(1), 'aloud');
+  assert.equal(readingFormat(2), 'choice');
+});
+
+test('meaning choices are distinct, never the answer, met words first', () => {
+  const got = meaningChoices('eat', ['eat', 'drink', 'drink', 'Eat '], ['go', 'come', 'sleep']);
+  assert.equal(got.length, 3);
+  assert.ok(got.includes('drink'));
+  assert.ok(!got.some((x) => x.trim().toLowerCase() === 'eat'));
+  assert.equal(new Set(got).size, 3);
+});

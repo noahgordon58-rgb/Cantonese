@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2 (20 December 2026)
+
+Noah's requests of 20 Dec.
+
+- **Writing: Hide outline / Show outline.** You can take the outline away at any time and write from memory, then bring it back. The tag switches between Trace and From memory. Turning the outline on in a from-memory card counts as a look, like "Show it written".
+- **Reading: multiple choice.** Reading cards take turns. One time you pick the meaning from four, and the next time you read it aloud and check yourself. A word's wrong answers come from meanings of other words you've met, and a sentence's from other phrases you've met. The choice is marked by the app: a right pick counts as "good", a wrong one as "again". Logic in `readingFormat` and `meaningChoices` in `src/writing.js`.
+- Browser test: the listening-formats check now waits for syncing to finish before it changes local progress. It was failing because of timing, not because of an app fault.
+- Tests: 97 unit tests, 81 browser checks. "Today shows what she heard" still fails, as it does on main.
+
 ## 0.8.1 (19 December 2026)
 
 Noah's follow-up on 0.8.0.

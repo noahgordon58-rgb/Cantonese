@@ -72,3 +72,4 @@ Newest first. "Noah" = owner decision. "Claude" = routine decision made during d
 - Claude's call: one word per card (cycling through a sentence's words on later reviews) rather than every word of the sentence in one card, so a card stays short. Trace first, then from memory. One order slip caps the card at "close", two at "again". Stroke data from hanzi-writer-data (free, offline, no account); mainland stroke order noted as a limitation for Valerie to check.
 - Vocab splitting: fewest words with no orphan characters; notebook phrases no longer used as split words.
 - 0.8.1 (Noah, 19 Dec): no live feedback while writing; mark the order afterwards and show the right way; "show it written" available. Reading shows characters only and starts with single words.
+- 0.8.2 (Noah, 20 Dec): an outline on/off switch in writing; multiple choice added to reading. Claude chose to alternate the two reading formats rather than replace reading aloud.
